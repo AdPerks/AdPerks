@@ -515,3 +515,9 @@ button{cursor:pointer}
  .app-view .dashboard-stats article strong{font-size:15px}
  .platform-status{display:none}
 }
+
+.app-view .hero-emblem{position:absolute;z-index:2;right:8%;top:8%;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f6e7b8 0%,#c6a45b 34%,#8e6b2f 66%,#e8d59f 100%);box-shadow:inset 0 3px 4px #fff9,inset 0 -5px 8px #5c421f88,0 13px 23px #10251d35;transform:rotate(-16deg) perspective(300px) rotateY(-18deg)}
+.app-view .hero-emblem:before{content:"";position:absolute;inset:5px;border:1px solid #fff8;border-radius:50%;box-shadow:inset 0 0 0 2px #8c6a342e}
+.app-view .hero-emblem:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid #9c7a3e;transform:translateY(4px);z-index:-1;filter:brightness(.8)}
+.app-view .hero-emblem span{font:800 28px Manrope,sans-serif;color:#fff7df;text-shadow:0 2px 3px #654a20}
+@media(max-width:680px){.app-view .hero-emblem{width:48px;height:48px;right:7%;top:3%}.app-view .hero-emblem span{font-size:20px}}
