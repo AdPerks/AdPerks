@@ -8,7 +8,7 @@
   <title>AdPerks — Share attention. Share value.</title>
   <link rel="stylesheet" href="styles.css?v=royalblue03">
   <link rel="stylesheet" href="royal-blue.css?v=20261223-brandflow-3">
-  <script type="module" src="app.js?v=adperks19"></script>
+  <script type="module" src="app.js?v=adperks20"></script>
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -159,7 +159,27 @@
             <p id="admin-status" class="admin-status" role="status" aria-live="polite">Checking administrator access…</p>
             <div id="sponsor-applications-list" class="sponsor-applications-list"><p class="empty-state">Loading applications…</p></div>
 
-            <section class="campaign-admin-panel" aria-labelledby="campaign-admin-title">
+            
+            <section class="campaign-admin-panel" id="sponsor-funding-panel" aria-labelledby="sponsor-funding-title">
+              <div class="admin-heading">
+                <div><span class="dashboard-kicker">SPONSOR ACCOUNTING</span><h3 id="sponsor-funding-title">Sponsor funding records</h3><p>Record a sponsor payment reference, then confirm it only after the funds have actually settled and been independently checked.</p></div>
+                <button class="admin-action" id="refresh-funding" type="button">Refresh funding</button>
+              </div>
+              <form id="sponsor-funding-form" class="campaign-admin-form">
+                <label>Campaign<select id="funding-campaign" required><option value="">Loading campaigns…</option></select></label>
+                <label>Related sponsor application <span>(optional)</span><select id="funding-application"><option value="">No application linked</option></select></label>
+                <div class="campaign-form-grid">
+                  <label>Amount received (PHP)<input id="funding-amount" type="number" min="0.01" max="100000000" step="0.01" required placeholder="0.00"></label>
+                  <label>Payment provider<input id="funding-provider" type="text" maxlength="80" required placeholder="Bank / payment provider"></label>
+                  <label class="sponsor-full">Payment reference<input id="funding-reference" type="text" minlength="4" maxlength="160" required placeholder="Exact provider transaction reference"></label>
+                </div>
+                <p class="campaign-form-note">This form does not collect or process payments. Save creates a pending record only. Confirming a settled payment allocates 15% to the member pool and 85% to the platform pool. Never use test or invented payment references.</p>
+                <div class="application-actions"><button class="button button-primary" id="funding-save" type="submit">Save pending record</button></div>
+                <p id="funding-form-status" class="admin-status" role="status" aria-live="polite">Administrator access required.</p>
+              </form>
+              <div id="sponsor-funding-list" class="sponsor-applications-list"><p class="empty-state">Funding records will appear here.</p></div>
+            </section>
+<section class="campaign-admin-panel" aria-labelledby="campaign-admin-title">
               <div class="admin-heading">
                 <div><span class="dashboard-kicker">CAMPAIGN CONTROL</span><h3 id="campaign-admin-title">Manage campaigns</h3><p>Create a draft campaign, then activate it when its terms and funding are ready.</p></div>
                 <button class="admin-action" id="refresh-campaigns" type="button">Refresh campaigns</button>
