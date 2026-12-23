@@ -142,9 +142,119 @@ async function loadMemberDashboard(user) {
   }
 }
 
+const adminNavLink = document.querySelector('#admin-nav-link');
+const adminDashboard = document.querySelector('#admin-dashboard');
+const adminStatus = document.querySelector('#admin-status');
+const sponsorApplicationsList = document.querySelector('#sponsor-applications-list');
+const refreshSponsorsButton = document.querySelector('#refresh-sponsors');
+
+function isAdPerksAdmin(user) {
+  return user?.app_metadata?.role === 'admin';
+}
+
+function setAdminVisibility(user) {
+  const allowed = isAdPerksAdmin(user);
+  if (adminNavLink) adminNavLink.hidden = !allowed;
+  if (adminDashboard) adminDashboard.hidden = !allowed;
+  if (!allowed && sponsorApplicationsList) sponsorApplicationsList.replaceChildren();
+  return allowed;
+}
+
+async function loadSponsorApplications() {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !isAdPerksAdmin(userData?.user)) {
+    if (adminStatus) adminStatus.textContent = 'Access denied. Sign in with an authorized administrator account.';
+    return;
+  }
+  if (adminStatus) {
+    adminStatus.textContent = 'Loading sponsor applications…';
+    adminStatus.classList.remove('is-error');
+  }
+  if (sponsorApplicationsList) addEmptyMessage(sponsorApplicationsList, 'Loading applications…');
+  const { data, error } = await supabase.from('sponsor_applications')
+    .select('id,business_name,contact_name,email,website,campaign_goal,campaign_description,proposed_budget,status,created_at')
+    .order('created_at', { ascending: false }).limit(100);
+  if (error) {
+    console.error('Sponsor admin load failed:', error);
+    if (adminStatus) {
+      adminStatus.textContent = 'Could not load applications. Confirm the admin SQL setup and administrator role.';
+      adminStatus.classList.add('is-error');
+    }
+    return;
+  }
+  if (!sponsorApplicationsList) return;
+  if (!data?.length) {
+    addEmptyMessage(sponsorApplicationsList, 'No sponsor applications yet.');
+    if (adminStatus) adminStatus.textContent = 'No applications found.';
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  data.forEach((application) => {
+    const card = document.createElement('article');
+    card.className = 'sponsor-application-card';
+    const heading = document.createElement('div');
+    heading.className = 'sponsor-application-heading';
+    const business = document.createElement('h4');
+    business.textContent = String(application.business_name || '');
+    const status = document.createElement('span');
+    status.className = 'application-status';
+    status.textContent = String(application.status || '').replace(/_/g, ' ');
+    heading.append(business, status);
+    const contact = document.createElement('p');
+    contact.className = 'application-contact';
+    contact.textContent = String(application.contact_name || '') + ' · ' + String(application.email || '');
+    const goal = document.createElement('p');
+    goal.textContent = 'Goal: ' + String(application.campaign_goal || '');
+    const description = document.createElement('p');
+    description.textContent = String(application.campaign_description || '');
+    const details = document.createElement('p');
+    details.className = 'application-meta';
+    details.textContent = 'Submitted: ' + new Date(application.created_at).toLocaleString('en-PH') +
+      (application.proposed_budget !== null ? ' · Proposed budget: ' + formatPeso(application.proposed_budget) : '') +
+      (application.website ? ' · Website: ' + String(application.website) : '');
+    const actions = document.createElement('div');
+    actions.className = 'application-actions';
+    [['under_review','Mark under review'],['approved','Approve'],['rejected','Reject']].forEach(([value,label]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'admin-action';
+      button.textContent = label;
+      button.addEventListener('click', () => updateSponsorStatus(application.id, value, button));
+      actions.append(button);
+    });
+    card.append(heading, contact, goal, description, details, actions);
+    fragment.append(card);
+  });
+  sponsorApplicationsList.replaceChildren(fragment);
+  if (adminStatus) adminStatus.textContent = data.length + ' application(s) loaded. Showing up to 100 newest submissions.';
+}
+
+async function updateSponsorStatus(id, status, button) {
+  const { data, error: authError } = await supabase.auth.getUser();
+  if (authError || !isAdPerksAdmin(data?.user)) {
+    if (adminStatus) adminStatus.textContent = 'Access denied.';
+    return;
+  }
+  button.disabled = true;
+  const { error } = await supabase.from('sponsor_applications').update({ status }).eq('id', id);
+  button.disabled = false;
+  if (error) {
+    console.error('Sponsor status update failed:', error);
+    if (adminStatus) {
+      adminStatus.textContent = 'Could not update status. Check administrator permissions.';
+      adminStatus.classList.add('is-error');
+    }
+    return;
+  }
+  await loadSponsorApplications();
+}
+
+refreshSponsorsButton?.addEventListener('click', () => void loadSponsorApplications());
+
 function setSignedIn(user) {
   if (!authForm || !accountView) return;
   const signedIn = Boolean(user);
+  setAdminVisibility(user);
   authForm.hidden = signedIn;
   accountView.hidden = !signedIn;
 
@@ -153,6 +263,7 @@ function setSignedIn(user) {
     if (memberName) memberName.textContent = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Member';
     showMessage('Login successful. Your AdPerks account is connected.');
     void loadMemberDashboard(user);
+    if (isAdPerksAdmin(user)) void loadSponsorApplications();
   } else {
     accountEmail.textContent = '';
     if (rewardBalance) rewardBalance.textContent = '₱0.00';
