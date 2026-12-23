@@ -43,14 +43,22 @@ function renderAppRoute() {
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', renderAppRoute);
-renderAppRoute();
+window.addEventListener('popstate', renderAppRoute);
 
-navigation?.querySelectorAll('a').forEach((link) => {
-  link.addEventListener('click', () => {
-    navigation.classList.remove('open');
-    menuButton?.setAttribute('aria-expanded', 'false');
-  });
+// Intercept every internal link so the browser never performs its default
+// long-page anchor scroll. Update the route and swap the visible screen instead.
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+  const hash = link.getAttribute('href');
+  if (!hash || hash === '#') return;
+  event.preventDefault();
+  if (window.location.hash !== hash) {
+    window.history.pushState({}, '', hash);
+  }
+  renderAppRoute();
 });
+renderAppRoute();
 
 const authForm = document.querySelector('#auth-form');
 const authStatus = document.querySelector('#auth-status');
