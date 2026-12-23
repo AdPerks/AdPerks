@@ -50,6 +50,11 @@ const campaignCountLabel = document.querySelector('#campaign-count-label');
 const campaignList = document.querySelector('#campaign-list');
 const activityList = document.querySelector('#activity-list');
 const dashboardError = document.querySelector('#dashboard-error');
+const memberProfileForm = document.querySelector('#member-profile-form');
+const memberDisplayNameInput = document.querySelector('#member-display-name');
+const memberProfileSave = document.querySelector('#member-profile-save');
+const memberProfileStatus = document.querySelector('#member-profile-status');
+let signedInMember = null;
 
 function addEmptyMessage(container, message) {
   if (!container) return;
@@ -67,6 +72,8 @@ function formatPeso(amount) {
 
 async function loadMemberDashboard(user) {
   if (!user) return;
+  signedInMember = user;
+  if (memberDisplayNameInput) memberDisplayNameInput.value = user.user_metadata?.display_name || user.email?.split('@')[0] || '';
   addEmptyMessage(campaignList, 'Loading active campaigns…');
   addEmptyMessage(activityList, 'Loading your activity…');
   if (dashboardError) { dashboardError.hidden = true; dashboardError.textContent = ''; }
@@ -97,8 +104,9 @@ async function loadMemberDashboard(user) {
     return;
   }
 
-  if (profileResult.data?.display_name && memberName) {
-    memberName.textContent = profileResult.data.display_name;
+  if (profileResult.data?.display_name) {
+    if (memberName) memberName.textContent = profileResult.data.display_name;
+    if (memberDisplayNameInput) memberDisplayNameInput.value = profileResult.data.display_name;
   }
 
   const campaigns = campaignsResult.data || [];
@@ -153,6 +161,37 @@ async function loadMemberDashboard(user) {
     }
   }
 }
+
+memberProfileForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!signedInMember) return;
+  const displayName = memberDisplayNameInput?.value.trim() || '';
+  if (!displayName) {
+    if (memberProfileStatus) memberProfileStatus.textContent = 'Enter a display name first.';
+    return;
+  }
+  if (memberProfileSave) {
+    memberProfileSave.disabled = true;
+    memberProfileSave.textContent = 'Saving…';
+  }
+  if (memberProfileStatus) memberProfileStatus.textContent = 'Saving your profile…';
+  try {
+    const { error } = await supabase.from('member_profiles')
+      .update({ display_name: displayName })
+      .eq('user_id', signedInMember.id);
+    if (error) throw error;
+    if (memberName) memberName.textContent = displayName;
+    if (memberProfileStatus) memberProfileStatus.textContent = 'Profile saved successfully.';
+  } catch (error) {
+    console.error('Member profile update failed:', error);
+    if (memberProfileStatus) memberProfileStatus.textContent = error.message || 'Could not save your profile. Please try again.';
+  } finally {
+    if (memberProfileSave) {
+      memberProfileSave.disabled = false;
+      memberProfileSave.textContent = 'Save profile';
+    }
+  }
+});
 
 const adminNavLink = document.querySelector('#admin-nav-link');
 const adminDashboard = document.querySelector('#admin-dashboard');
