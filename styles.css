@@ -659,3 +659,5 @@ html,body{background:#F5F8FF;color:#172B4D}
 .app-view,.app-view *{writing-mode:horizontal-tb;text-orientation:mixed;font-stretch:normal}
 .app-view .hero-card,.app-view .hero-emblem{transform:none!important;perspective:none!important}
 @media(max-width:680px){.app-topbar{background:#fff}.app-view .hero-card{transform:none!important}.app-view .dashboard-stats article{min-width:0}.app-view .dashboard-stats article span{line-height:1.35}.mobile-nav{padding-bottom:max(5px,env(safe-area-inset-bottom))}}
+
+/* Vivid Blue deployment trigger — palette refresh */
