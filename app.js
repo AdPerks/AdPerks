@@ -433,28 +433,36 @@ async function loadFundingOptions() {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !isAdPerksAdmin(authData?.user)) {
     setFundingStatus('Access denied. Sign in with an authorized administrator account.', true);
+    if (fundingCampaignSelect) fundingCampaignSelect.replaceChildren(new Option('Administrator access required', ''));
     return;
   }
+  setFundingStatus('Loading campaign and sponsor application options…');
+  if (fundingCampaignSelect) fundingCampaignSelect.replaceChildren(new Option('Loading campaigns…', ''));
+  if (fundingApplicationSelect) fundingApplicationSelect.replaceChildren(new Option('Loading applications…', ''));
   const [campaignResult, applicationResult] = await Promise.all([
     supabase.from('campaigns').select('id,title,status').order('created_at', { ascending: false }).limit(100),
     supabase.from('sponsor_applications').select('id,business_name,status').order('created_at', { ascending: false }).limit(100)
   ]);
-  if (campaignResult.error) throw campaignResult.error;
-  if (applicationResult.error) throw applicationResult.error;
+  if (campaignResult.error) throw new Error('Campaign list: ' + campaignResult.error.message);
+  if (applicationResult.error) throw new Error('Sponsor applications: ' + applicationResult.error.message);
+  const campaigns = campaignResult.data || [];
+  const applications = applicationResult.data || [];
   const currentCampaign = fundingCampaignSelect?.value || '';
   const currentApplication = fundingApplicationSelect?.value || '';
   if (fundingCampaignSelect) {
-    fundingCampaignSelect.replaceChildren(new Option('Choose a campaign', ''));
-    (campaignResult.data || []).forEach(row => fundingCampaignSelect.add(new Option(row.title + ' · ' + row.status, row.id)));
-    if ((campaignResult.data || []).some(row => row.id === currentCampaign)) fundingCampaignSelect.value = currentCampaign;
+    fundingCampaignSelect.replaceChildren(new Option(campaigns.length ? 'Choose a campaign' : 'No campaigns found', ''));
+    campaigns.forEach(row => fundingCampaignSelect.add(new Option((row.title || 'Untitled campaign') + ' · ' + row.status, row.id)));
+    if (campaigns.some(row => row.id === currentCampaign)) fundingCampaignSelect.value = currentCampaign;
   }
   if (fundingApplicationSelect) {
     fundingApplicationSelect.replaceChildren(new Option('No application linked', ''));
-    (applicationResult.data || []).forEach(row => fundingApplicationSelect.add(new Option(row.business_name + ' · ' + row.status, row.id)));
-    if ((applicationResult.data || []).some(row => row.id === currentApplication)) fundingApplicationSelect.value = currentApplication;
+    applications.forEach(row => fundingApplicationSelect.add(new Option((row.business_name || 'Unnamed sponsor') + ' · ' + row.status, row.id)));
+    if (applications.some(row => row.id === currentApplication)) fundingApplicationSelect.value = currentApplication;
   }
+  setFundingStatus(campaigns.length
+    ? campaigns.length + ' campaign(s) and ' + applications.length + ' sponsor application(s) available. Funding records remain pending until independently verified.'
+    : 'No campaigns were returned for this administrator account. Check campaign access and database policies.', !campaigns.length);
 }
-
 async function loadSponsorFunding() {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !isAdPerksAdmin(authData?.user)) {
