@@ -529,6 +529,35 @@ async function loadSponsorFunding(knownUser = null) {
     if (record.status === 'pending') {
       const actions = document.createElement('div');
       actions.className = 'application-actions';
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'admin-action';
+      cancel.textContent = 'Cancel incorrect pending record';
+      cancel.addEventListener('click', async () => {
+        const accepted = window.confirm('Cancel this pending funding record? It will be marked failed for audit history and will NOT be added to campaign totals. Only use this for an incorrect or unusable pending entry. Continue?');
+        if (!accepted) return;
+        cancel.disabled = true;
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        if (userError || !isAdPerksAdmin(userData?.user)) {
+          setFundingStatus('Access denied.', true);
+          cancel.disabled = false;
+          return;
+        }
+        const { data: updated, error } = await supabase.from('sponsor_funding')
+          .update({ status: 'failed' })
+          .eq('id', record.id)
+          .eq('status', 'pending')
+          .select('id')
+          .maybeSingle();
+        if (error || !updated) {
+          console.error('Pending funding cancellation failed:', error);
+          setFundingStatus('Could not cancel pending record: ' + (error?.message || 'Record may no longer be pending.'), true);
+          cancel.disabled = false;
+          return;
+        }
+        setFundingStatus('Pending record cancelled and retained as failed for audit history. No campaign totals were changed.');
+        await loadSponsorFunding();
+      });
       const confirm = document.createElement('button');
       confirm.type = 'button';
       confirm.className = 'admin-action';
@@ -553,7 +582,7 @@ async function loadSponsorFunding(knownUser = null) {
         setFundingStatus('Funding confirmed. Campaign allocation was updated by the database.');
         await Promise.all([loadSponsorFunding(), loadAdminCampaigns()]);
       });
-      actions.append(confirm);
+      actions.append(cancel, confirm);
       card.append(actions);
     }
     fragment.append(card);
