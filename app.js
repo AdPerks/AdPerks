@@ -28,6 +28,7 @@ const authSubmit = document.querySelector('#auth-submit');
 const resendButton = document.querySelector('#resend-confirmation');
 const accountView = document.querySelector('#account-view');
 const accountEmail = document.querySelector('#account-email');
+const memberName = document.querySelector('#member-name');
 const signOutButton = document.querySelector('#sign-out');
 const displayNameInput = document.querySelector('#display-name');
 const displayNameLabel = document.querySelector('label[for="display-name"]');
@@ -49,6 +50,7 @@ function setSignedIn(user) {
 
   if (signedIn) {
     accountEmail.textContent = user.email || 'Signed-in account';
+    if (memberName) memberName.textContent = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Member';
     showMessage('Login successful. Your AdPerks account is connected.');
   } else {
     accountEmail.textContent = '';
