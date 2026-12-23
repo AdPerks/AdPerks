@@ -24,6 +24,7 @@ const routeAliases = {
 function renderAppRoute() {
   if (!mainContent) return;
   const requestedHash = window.location.hash || '#home';
+  document.body.classList.toggle('account-screen', requestedHash === '#account' || requestedHash === '#admin-dashboard');
   const routeHash = routeAliases[requestedHash] || requestedHash;
   const routeSection = mainContent.querySelector(routeHash);
   const selectedSection = routeSection?.parentElement === mainContent
