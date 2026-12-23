@@ -30,3 +30,30 @@
 .resend-actions .button{padding:9px 13px;font-size:11px;font-weight:600;gap:7px;border:1px solid #dce6da;border-radius:6px;background:#f7faf5;color:#356344;box-shadow:none}
 .resend-actions .button:hover{background:#edf4e9;border-color:#c8d9c2}
 @media(max-width:760px){.resend-actions{align-items:flex-start}.resend-actions .button{width:auto;min-height:36px}}
+
+
+/* AdPerks member dashboard */
+.member-dashboard{margin-top:4px}
+.dashboard-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.dashboard-kicker{font-size:9px;letter-spacing:1.7px;font-weight:800;color:#73905e}
+.dashboard-heading h3{font:800 25px Manrope,sans-serif;letter-spacing:-1px;margin:8px 0 5px;color:#183b2b}
+.dashboard-heading #account-email{font-size:11px;font-weight:500;color:#718075;margin:0}
+.account-badge{font-size:9px;font-weight:700;color:#356344;background:#edf4e9;border-radius:30px;padding:8px 10px;white-space:nowrap}
+.dashboard-notice{display:grid;gap:4px;background:#f5f7ef;border:1px solid #e3e9dc;border-left:3px solid #9ab878;border-radius:7px;padding:12px 14px;margin-bottom:14px}
+.dashboard-notice strong{font-size:11px;color:#36583c}
+.dashboard-notice span{font-size:10px;line-height:1.6;color:#748075}
+.dashboard-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.dashboard-stats article{min-width:0;border:1px solid #e5ebe2;border-radius:8px;padding:13px 10px;background:#fff;display:grid;gap:6px}
+.dashboard-stats article>span{font-size:9px;color:#758176;line-height:1.4}
+.dashboard-stats article strong{font:800 21px Manrope,sans-serif;color:#1e4937;overflow-wrap:anywhere}
+.dashboard-stats article small{font-size:9px;color:#98a197}
+.dashboard-lower{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dashboard-box{border:1px solid #e5ebe2;border-radius:8px;padding:13px 12px;min-width:0}
+.dashboard-box-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dashboard-box-head h4{font:700 12px Manrope;margin:0;color:#254733}
+.dashboard-box-head span{font-size:9px;color:#89958b}
+.empty-state{font-size:10px;line-height:1.6;color:#89948a;margin:12px 0 2px}
+.dashboard-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:13px;border-top:1px solid #edf0eb}
+.dashboard-footer>span{font-size:9px;color:#89948a}
+.dashboard-footer .button{padding:10px 14px;font-size:10px}
+@media(max-width:760px){.dashboard-heading{flex-direction:column}.dashboard-stats{grid-template-columns:1fr 1fr}.dashboard-lower{grid-template-columns:1fr}.dashboard-footer{align-items:flex-start;flex-direction:column}}
