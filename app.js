@@ -24,7 +24,10 @@ const routeAliases = {
 function renderAppRoute() {
   if (!mainContent) return;
   const requestedHash = window.location.hash || '#home';
-  document.body.classList.toggle('account-screen', requestedHash === '#account' || requestedHash === '#admin-dashboard');
+  document.body.classList.add('app-screen');
+  document.body.classList.toggle('account-screen', requestedHash === '#account');
+  document.body.classList.toggle('admin-screen', requestedHash === '#admin-dashboard');
+  document.body.classList.toggle('sponsor-application-screen', requestedHash === '#sponsor-application');
   const routeHash = routeAliases[requestedHash] || requestedHash;
   const routeSection = mainContent.querySelector(routeHash);
   const selectedSection = routeSection?.parentElement === mainContent
