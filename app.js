@@ -414,6 +414,175 @@ async function updateSponsorStatus(id, status, button) {
 
 refreshSponsorsButton?.addEventListener('click', () => void loadSponsorApplications());
 
+
+const fundingForm = document.querySelector('#sponsor-funding-form');
+const fundingCampaignSelect = document.querySelector('#funding-campaign');
+const fundingApplicationSelect = document.querySelector('#funding-application');
+const fundingList = document.querySelector('#sponsor-funding-list');
+const fundingStatus = document.querySelector('#funding-form-status');
+const fundingSaveButton = document.querySelector('#funding-save');
+const refreshFundingButton = document.querySelector('#refresh-funding');
+
+function setFundingStatus(message, isError = false) {
+  if (!fundingStatus) return;
+  fundingStatus.textContent = message;
+  fundingStatus.classList.toggle('is-error', isError);
+}
+
+async function loadFundingOptions() {
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !isAdPerksAdmin(authData?.user)) {
+    setFundingStatus('Access denied. Sign in with an authorized administrator account.', true);
+    return;
+  }
+  const [campaignResult, applicationResult] = await Promise.all([
+    supabase.from('campaigns').select('id,title,status').order('created_at', { ascending: false }).limit(100),
+    supabase.from('sponsor_applications').select('id,business_name,status').order('created_at', { ascending: false }).limit(100)
+  ]);
+  if (campaignResult.error) throw campaignResult.error;
+  if (applicationResult.error) throw applicationResult.error;
+  const currentCampaign = fundingCampaignSelect?.value || '';
+  const currentApplication = fundingApplicationSelect?.value || '';
+  if (fundingCampaignSelect) {
+    fundingCampaignSelect.replaceChildren(new Option('Choose a campaign', ''));
+    (campaignResult.data || []).forEach(row => fundingCampaignSelect.add(new Option(row.title + ' · ' + row.status, row.id)));
+    if ((campaignResult.data || []).some(row => row.id === currentCampaign)) fundingCampaignSelect.value = currentCampaign;
+  }
+  if (fundingApplicationSelect) {
+    fundingApplicationSelect.replaceChildren(new Option('No application linked', ''));
+    (applicationResult.data || []).forEach(row => fundingApplicationSelect.add(new Option(row.business_name + ' · ' + row.status, row.id)));
+    if ((applicationResult.data || []).some(row => row.id === currentApplication)) fundingApplicationSelect.value = currentApplication;
+  }
+}
+
+async function loadSponsorFunding() {
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !isAdPerksAdmin(authData?.user)) {
+    if (fundingList) addEmptyMessage(fundingList, 'Administrator access required.');
+    return;
+  }
+  if (fundingList) addEmptyMessage(fundingList, 'Loading funding records…');
+  const [fundingResult, campaignResult] = await Promise.all([
+    supabase.from('sponsor_funding').select('id,campaign_id,sponsor_application_id,amount,currency,payment_provider,payment_reference,status,received_at,created_at,confirmed_by').order('created_at', { ascending: false }).limit(100),
+    supabase.from('campaigns').select('id,title')
+  ]);
+  if (fundingResult.error || campaignResult.error) {
+    const error = fundingResult.error || campaignResult.error;
+    console.error('Sponsor funding load failed:', error);
+    addEmptyMessage(fundingList, 'Could not load funding records: ' + error.message);
+    setFundingStatus('Check that the sponsor_funding migration is applied and the signed-in account has the admin role.', true);
+    return;
+  }
+  const campaignNames = new Map((campaignResult.data || []).map(row => [row.id, row.title]));
+  const records = fundingResult.data || [];
+  if (!records.length) {
+    addEmptyMessage(fundingList, 'No sponsor funding records yet. Add a pending record after receiving a real payment reference.');
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  records.forEach(record => {
+    const card = document.createElement('article');
+    card.className = 'sponsor-application-card';
+    const heading = document.createElement('div');
+    heading.className = 'sponsor-application-heading';
+    const title = document.createElement('h4');
+    title.textContent = campaignNames.get(record.campaign_id) || 'Campaign record';
+    const status = document.createElement('span');
+    status.className = 'application-status';
+    status.textContent = record.status;
+    heading.append(title, status);
+    const amount = document.createElement('p');
+    amount.className = 'application-meta';
+    amount.textContent = formatPeso(record.amount) + ' · ' + String(record.payment_provider || 'Provider not set') + ' · Ref: ' + String(record.payment_reference || 'Not set');
+    const meta = document.createElement('p');
+    meta.className = 'application-meta';
+    meta.textContent = 'Recorded: ' + new Date(record.created_at).toLocaleString('en-PH') +
+      (record.received_at ? ' · Confirmed: ' + new Date(record.received_at).toLocaleString('en-PH') : '');
+    card.append(heading, amount, meta);
+    if (record.status === 'pending') {
+      const actions = document.createElement('div');
+      actions.className = 'application-actions';
+      const confirm = document.createElement('button');
+      confirm.type = 'button';
+      confirm.className = 'admin-action';
+      confirm.textContent = 'Confirm settled funds';
+      confirm.addEventListener('click', async () => {
+        const accepted = window.confirm('Confirm only if this exact payment reference has been independently verified as settled with the provider or bank. This will allocate the funds to the campaign pools. Continue?');
+        if (!accepted) return;
+        confirm.disabled = true;
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        if (userError || !isAdPerksAdmin(userData?.user)) {
+          setFundingStatus('Access denied.', true);
+          confirm.disabled = false;
+          return;
+        }
+        const { error } = await supabase.from('sponsor_funding').update({ status: 'confirmed' }).eq('id', record.id).eq('status', 'pending');
+        if (error) {
+          console.error('Funding confirmation failed:', error);
+          setFundingStatus('Could not confirm funding: ' + error.message, true);
+          confirm.disabled = false;
+          return;
+        }
+        setFundingStatus('Funding confirmed. Campaign allocation was updated by the database.');
+        await Promise.all([loadSponsorFunding(), loadAdminCampaigns()]);
+      });
+      actions.append(confirm);
+      card.append(actions);
+    }
+    fragment.append(card);
+  });
+  fundingList.replaceChildren(fragment);
+  setFundingStatus(records.length + ' funding record(s) loaded. Only confirmed records are included in campaign funding totals.');
+}
+
+fundingForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !isAdPerksAdmin(authData?.user)) {
+    setFundingStatus('Access denied. Admin role required.', true);
+    return;
+  }
+  const campaignId = fundingCampaignSelect?.value || '';
+  const amount = Number(document.querySelector('#funding-amount')?.value);
+  const provider = document.querySelector('#funding-provider')?.value.trim() || '';
+  const reference = document.querySelector('#funding-reference')?.value.trim() || '';
+  if (!campaignId || !Number.isFinite(amount) || amount <= 0 || provider.length < 2 || reference.length < 4) {
+    setFundingStatus('Complete the campaign, positive amount, provider, and exact payment reference.', true);
+    return;
+  }
+  fundingSaveButton.disabled = true;
+  fundingSaveButton.textContent = 'Saving…';
+  setFundingStatus('Saving pending funding record…');
+  try {
+    const payload = {
+      campaign_id: campaignId,
+      sponsor_application_id: fundingApplicationSelect?.value || null,
+      amount,
+      payment_provider: provider,
+      payment_reference: reference,
+      status: 'pending'
+    };
+    const { error } = await supabase.from('sponsor_funding').insert(payload);
+    if (error) throw error;
+    fundingForm.reset();
+    setFundingStatus('Pending funding record saved. It has not been added to campaign totals. Verify settlement before confirming.');
+    await Promise.all([loadFundingOptions(), loadSponsorFunding()]);
+  } catch (error) {
+    console.error('Pending funding save failed:', error);
+    setFundingStatus('Could not save funding record: ' + error.message, true);
+  } finally {
+    fundingSaveButton.disabled = false;
+    fundingSaveButton.textContent = 'Save pending record';
+  }
+});
+refreshFundingButton?.addEventListener('click', async () => {
+  try {
+    await Promise.all([loadFundingOptions(), loadSponsorFunding()]);
+  } catch (error) {
+    setFundingStatus('Could not refresh funding options: ' + error.message, true);
+  }
+});
+
 const campaignAdminForm = document.querySelector('#campaign-admin-form');
 const campaignAdminList = document.querySelector('#admin-campaign-list');
 const campaignFormStatus = document.querySelector('#campaign-form-status');
@@ -612,6 +781,8 @@ function setSignedIn(user) {
     if (isAdPerksAdmin(user)) {
       void loadSponsorApplications();
       void loadAdminCampaigns();
+      void loadFundingOptions().catch(error => setFundingStatus(error.message, true));
+      void loadSponsorFunding();
     }
   } else {
     accountEmail.textContent = '';
