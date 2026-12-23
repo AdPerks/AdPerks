@@ -125,7 +125,7 @@ async function loadMemberDashboard(user) {
     supabase.from('member_profiles').select('display_name').eq('user_id', user.id).maybeSingle(),
     supabase.from('campaigns').select('id,title,description,starts_at,ends_at').eq('status', 'active').order('created_at', { ascending: false }),
     supabase.from('campaign_views').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'verified'),
-    supabase.from('reward_ledger').select('id,amount,currency,status,entry_type,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5)
+    supabase.from('reward_ledger').select('id,campaign_id,view_id,amount,currency,status,entry_type,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1000)
   ]);
 
   // Load each dashboard area independently. A missing profile, views, or
@@ -152,11 +152,23 @@ async function loadMemberDashboard(user) {
   const campaigns = campaignsResult.data || [];
   const views = viewsResult.count || 0;
   const rewards = rewardsResult.data || [];
-  const available = rewards
-    .filter(entry => entry.status === 'available' && entry.entry_type === 'credit')
-    .reduce((sum, entry) => sum + Number(entry.amount), 0);
+  const ledgerTotal = (status, type) => rewards
+    .filter(entry => entry.status === status && entry.entry_type === type)
+    .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+  const available = ledgerTotal('available', 'credit') - ledgerTotal('available', 'debit');
+  const pending = ledgerTotal('pending', 'credit');
+  const paid = ledgerTotal('paid', 'credit') - ledgerTotal('paid', 'debit');
+  const reversed = rewards
+    .filter(entry => entry.status === 'reversed' || entry.entry_type === 'reversal')
+    .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
 
-  if (rewardBalance) rewardBalance.textContent = formatPeso(available);
+  if (rewardBalance) rewardBalance.textContent = formatPeso(Math.max(0, available));
+  const pendingRewards = document.querySelector('#pending-rewards');
+  const paidRewards = document.querySelector('#paid-rewards');
+  const reversedRewards = document.querySelector('#reversed-rewards');
+  if (pendingRewards) pendingRewards.textContent = formatPeso(pending);
+  if (paidRewards) paidRewards.textContent = formatPeso(Math.max(0, paid));
+  if (reversedRewards) reversedRewards.textContent = formatPeso(reversed);
   if (verifiedViews) verifiedViews.textContent = String(views);
   if (campaignCount) campaignCount.textContent = String(campaigns.length);
   if (campaignCountLabel) campaignCountLabel.textContent = campaigns.length + (campaigns.length === 1 ? ' available' : ' available');
@@ -235,7 +247,7 @@ async function loadMemberDashboard(user) {
       addEmptyMessage(activityList, 'No reward records yet. Your activity will appear here when eligible campaigns are available.');
     } else {
       const fragment = document.createDocumentFragment();
-      rewards.forEach(entry => {
+      rewards.slice(0, 5).forEach(entry => {
         const item = document.createElement('article');
         item.className = 'dashboard-entry';
         const title = document.createElement('strong');
@@ -490,7 +502,7 @@ async function loadSponsorFunding(knownUser = null) {
   }
   if (fundingList) addEmptyMessage(fundingList, 'Loading funding records…');
   const [fundingResult, campaignResult] = await Promise.all([
-    supabase.from('sponsor_funding').select('id,campaign_id,sponsor_application_id,amount,currency,payment_provider,payment_reference,status,received_at,created_at,confirmed_by').order('created_at', { ascending: false }).limit(100),
+    supabase.from('sponsor_funding').select('id,campaign_id,sponsor_application_id,amount,currency,payment_provider,payment_reference,status,received_at,created_at,confirmed_by,verification_method,verification_note,verified_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('campaigns').select('id,title')
   ]);
   if (fundingResult.error || campaignResult.error) {
@@ -563,7 +575,19 @@ async function loadSponsorFunding(knownUser = null) {
       confirm.className = 'admin-action';
       confirm.textContent = 'Confirm settled funds';
       confirm.addEventListener('click', async () => {
-        const accepted = window.confirm('Confirm only if this exact payment reference has been independently verified as settled with the provider or bank. This will allocate the funds to the campaign pools. Continue?');
+        const method = window.prompt('Where did you independently verify the settled payment? Enter exactly one: bank_statement, provider_dashboard, official_receipt, other');
+        if (!method) return;
+        const verificationMethod = method.trim().toLowerCase();
+        if (!['bank_statement', 'provider_dashboard', 'official_receipt', 'other'].includes(verificationMethod)) {
+          setFundingStatus('Use one of the listed verification methods.', true);
+          return;
+        }
+        const verificationNote = window.prompt('Add a short audit note describing how the exact payment reference and settled status were matched. Do not enter passwords, PINs, or full account details.');
+        if (!verificationNote || verificationNote.trim().length < 10) {
+          setFundingStatus('A verification note of at least 10 characters is required.', true);
+          return;
+        }
+        const accepted = window.confirm('Confirm that you independently checked the exact reference and settled status against the named source. This records your verification and allocates funds to the campaign pools. Continue?');
         if (!accepted) return;
         confirm.disabled = true;
         const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -572,7 +596,12 @@ async function loadSponsorFunding(knownUser = null) {
           confirm.disabled = false;
           return;
         }
-        const { error } = await supabase.from('sponsor_funding').update({ status: 'confirmed' }).eq('id', record.id).eq('status', 'pending');
+        const { error } = await supabase.from('sponsor_funding').update({
+          status: 'confirmed',
+          verification_method: verificationMethod,
+          verification_note: verificationNote.trim(),
+          verified_at: new Date().toISOString()
+        }).eq('id', record.id).eq('status', 'pending');
         if (error) {
           console.error('Funding confirmation failed:', error);
           setFundingStatus('Could not confirm funding: ' + error.message, true);
