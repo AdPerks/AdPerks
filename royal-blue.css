@@ -1,0 +1,197 @@
+/* AdPerks — consolidated royal-blue quality layer
+   Loaded after styles.css so the existing application structure and behavior stay intact. */
+:root{
+  color-scheme:light;
+  --ap-paper:#F2F6FF;
+  --ap-surface:#FFFFFF;
+  --ap-soft:#E8F0FF;
+  --ap-sage:#D5E5FF;
+  --ap-deep:#0B1F44;
+  --ap-green:#155EEF;
+  --ap-ink:#14284D;
+  --ap-muted:#526581;
+  --ap-line:#D5E1F2;
+  --ap-gold:#A9C8FF;
+  --ap-shadow:0 12px 30px rgba(11,31,68,.09);
+  --blue-royal:#155EEF;
+  --blue-navy:#0B1F44;
+  --blue-light:#E8F0FF;
+  --blue-border:#D5E1F2;
+}
+html,body{background:var(--ap-paper);color:var(--ap-ink)}
+body{font-family:"DM Sans",Arial,sans-serif}
+#app-shell.app-shell,.app-main-shell,.app-content,.app-view{background:var(--ap-paper);color:var(--ap-ink)}
+.app-sidebar{background:var(--blue-navy);color:#fff}
+.app-sidebar .brand,.sidebar-trust strong{color:#fff}
+.app-sidebar .brand-mark,.app-nav a.active,.app-view .button-primary,.app-view .hero-emblem,.app-view .mini-brand{background:var(--blue-royal);color:#fff}
+.app-nav a{color:#E4EDFF;border-color:transparent}
+.app-nav a:hover{background:#173665;color:#fff}
+.app-nav a.active{border-color:#77A5FF;box-shadow:0 7px 20px rgba(21,94,239,.25)}
+.nav-icon{color:#A9C8FF}
+.sidebar-caption,.sidebar-version{color:#B7CCF3}
+.sidebar-trust{border-color:#36517D;background:#122B55}
+.sidebar-trust small{color:#C7D8F5}
+.trust-mark{background:#BBD5FF;color:var(--blue-navy)}
+.app-topbar{background:#fff;border-color:var(--blue-border)}
+.topbar-eyebrow,.app-view .eyebrow,.app-view .section-kicker,.app-view .dashboard-kicker,.app-view .sponsor-label{color:var(--blue-royal)}
+.topbar-heading h1,.app-view h1,.app-view h2,.app-view h3,.app-view h4{color:var(--blue-navy)}
+.platform-status,.app-view .auth-status,.app-view .account-badge{background:var(--blue-light);border-color:#C9DAF7;color:var(--blue-royal)}
+.platform-status i{background:var(--blue-royal);box-shadow:0 0 0 3px #155EEF25}
+.account-avatar{background:#D5E5FF;color:var(--blue-royal)}
+.app-view{scrollbar-color:#B8D4EA transparent}
+.app-view::-webkit-scrollbar-thumb{background:#B8D4EA;border-color:var(--ap-paper)}
+.app-view .hero{background:radial-gradient(ellipse at 82% 45%,#D5E5FF 0,transparent 48%),var(--ap-paper)}
+.app-view .hero h1{color:var(--blue-navy)}
+.app-view .hero h1 em,.app-view h2 em,.app-view .text-link{color:var(--blue-royal)}
+.app-view .hero-text,.app-view .intro p,.app-view .sponsor-intro>div>p,.app-view .account-copy p,
+.app-view .step p,.app-view .safety p,.app-view .updates p,.app-view .allocation-copy,.app-view .light-note{color:var(--ap-muted)}
+.app-view .button-primary{background:var(--blue-royal);box-shadow:0 7px 18px rgba(21,94,239,.23)}
+.app-view .button-primary:hover{background:#0D4BC4}
+.app-view .hero-card,.app-view .step,.app-view .sponsor-callout,.app-view .sponsor-form-wrap,
+.app-view .account-panel,.app-view .dashboard-box,.app-view .sponsor-application-card,
+.app-view .application-card,.app-view .safety-grid article,.app-view .split-panel{
+  background:#fff;border-color:var(--blue-border);box-shadow:var(--ap-shadow)
+}
+.app-view .hero-card,.app-view .hero-emblem{transform:none!important;perspective:none!important}
+.app-view .donut{background:conic-gradient(#A9C8FF 0 15%,var(--blue-royal) 15% 100%)}
+.app-view .donut:before{background:#fff}
+.app-view .donut-center strong,.app-view .dashboard-stats article strong,.app-view .split-row strong{color:var(--blue-navy)}
+.app-view .member{background:#A9C8FF}.app-view .platform{background:var(--blue-royal)}
+.app-view .float-tag{background:#fff;border:1px solid var(--blue-border);color:var(--ap-ink);box-shadow:0 7px 18px rgba(11,31,68,.08)}
+.app-view .ticker,.app-view .updates{background:#DCE9FF;color:var(--blue-royal)}
+.app-view .ticker span{color:var(--blue-navy)}
+.app-view .step-icon,.app-view .safety-grid article>span{color:var(--blue-royal)}
+.app-view .allocation-section{background:var(--blue-light);color:var(--ap-ink)}
+.app-view .allocation-inner h2,.app-view .allocation-inner h2 em{color:var(--blue-navy)}
+.app-view .example,.app-view .split-panel .example,.app-view .campaign-admin-panel,.app-view .dashboard-notice{
+  background:var(--blue-light);border-color:var(--blue-border)
+}
+.app-view .example span,.app-view .example p,.app-view .allocation-copy,.app-view .light-note{color:var(--ap-muted)}
+.app-view .split-bar{background:#C9DAF7}.app-view .split-15{background:#A9C8FF}.app-view .split-85{background:var(--blue-royal)}
+.app-view .auth-status{background:var(--blue-light);border-color:var(--blue-border);color:var(--blue-royal)}
+.app-view .auth-status.is-error{background:#FFF3F2;border-color:#F0D0CD;color:#A33C35}
+.app-view .auth-switch,.app-view .admin-action{background:#fff;border-color:#C9DAF7;color:var(--blue-royal)}
+.app-view .account-badge{background:var(--blue-light);border-color:var(--blue-border);color:var(--blue-royal)}
+.app-view .dashboard-notice,.app-view .sponsor-disclaimer{background:var(--blue-light);border-color:var(--blue-border);color:var(--ap-muted)}
+.app-view .dashboard-notice strong,.app-view .dashboard-box-head h4{color:var(--blue-navy)}
+.app-view .dashboard-stats article{background:#fff;border-color:var(--blue-border)}
+.app-view .dashboard-stats article span,.app-view .dashboard-stats article small,.app-view .dashboard-box-head span,.app-view .empty-state{color:var(--ap-muted)}
+.app-view .sponsor-form label,.app-view .account-panel label,.app-view .campaign-admin-form label{color:#30496D}
+.app-view .sponsor-form input,.app-view .sponsor-form textarea,.app-view .account-panel input,
+.app-view .campaign-admin-form input,.app-view .campaign-admin-form textarea,.app-view .campaign-admin-form select{
+  background:#fff;border-color:#C9DAF7;color:var(--ap-ink)
+}
+.app-view input:focus,.app-view textarea:focus,.app-view select:focus{outline:3px solid #A9C8FF;border-color:var(--blue-royal)}
+.mobile-nav{background:#fff;border-color:var(--blue-border);box-shadow:0 -7px 22px rgba(11,31,68,.09)}
+.mobile-nav a{color:var(--ap-muted)}
+.mobile-nav a.active{background:var(--blue-light);color:var(--blue-royal)}
+:focus-visible{outline:3px solid var(--blue-royal);outline-offset:3px}
+
+/* Consistent readable type without changing the existing page hierarchy. */
+.app-view{overflow-x:hidden;overflow-y:auto}
+.app-view *{writing-mode:horizontal-tb;text-orientation:mixed;min-width:0}
+.app-view h1,.app-view h2,.app-view h3,.app-view h4{overflow-wrap:break-word;line-height:1.2}
+.app-view p,.app-view li,.app-view label,.app-view input,.app-view textarea,.app-view select,
+.app-view button,.app-view .text-link{line-height:1.55}
+.app-view .section-kicker,.app-view .dashboard-kicker,.app-view .sponsor-label,.app-view .step-number{font-size:12px;letter-spacing:.7px}
+.app-view .hero-text,.app-view .intro p,.app-view .sponsor-intro>div>p,.app-view .account-copy p,
+.app-view .allocation-copy,.app-view .safety p,.app-view .updates p{font-size:15px;line-height:1.65}
+.app-view .button{font-size:14px;min-height:46px;padding:12px 17px;white-space:normal;justify-content:center;text-align:center}
+.app-view .text-link{font-size:14px}
+.app-view .step h3,.app-view .safety h3{font-size:18px;line-height:1.3}
+.app-view .step p,.app-view .safety p,.app-view .sponsor-callout li span,.app-view .sponsor-disclaimer,.app-view .campaign-form-note{font-size:13px;line-height:1.6}
+.app-view .sponsor-form label,.app-view .account-panel label,.app-view .campaign-admin-form label{font-size:13px;line-height:1.45}
+.app-view .sponsor-form input,.app-view .sponsor-form textarea,.app-view .account-panel input,
+.app-view .campaign-admin-form input,.app-view .campaign-admin-form textarea,.app-view .campaign-admin-form select{font-size:15px;min-height:46px}
+.app-view .dashboard-heading h3{font-size:23px;line-height:1.3}
+.app-view .dashboard-heading #account-email,.app-view .dashboard-notice span,
+.app-view .dashboard-stats article>span,.app-view .dashboard-stats article small,
+.app-view .dashboard-box-head span,.app-view .empty-state,.app-view .dashboard-entry,
+.app-view .admin-heading p,.app-view .admin-status{font-size:13px;line-height:1.5}
+.app-view .dashboard-stats article strong{font-size:clamp(19px,2vw,25px)}
+.app-view .dashboard-box-head h4{font-size:16px;line-height:1.35}
+.app-view .dashboard-entry strong{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.app-view .account-badge,.app-view .auth-switch,.app-view .admin-action{font-size:13px;white-space:normal}
+.app-view .dashboard-notice{align-items:flex-start;flex-wrap:wrap}
+.app-view .dashboard-notice strong{white-space:normal;font-size:14px}
+.app-view .dashboard-footer>span{font-size:13px}
+.app-view .float-tag{font-size:12px;max-width:44%;overflow-wrap:anywhere}
+.app-view .hero-card{max-width:100%}
+.app-view .hero-actions,.app-view .auth-actions,.app-view .application-actions{flex-wrap:wrap}
+.app-view .dashboard-lower,.app-view .dashboard-stats,.app-view .sponsor-form-grid,.app-view .campaign-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app-view .dashboard-stats article,.app-view .dashboard-box,.app-view .account-panel{min-width:0}
+.app-view .dashboard-stats article strong,.app-view .dashboard-entry,.app-view .sponsor-application-card p{overflow-wrap:anywhere}
+/* Uniform, level separators: borders are drawn by the same box model at both ends. */
+.app-view hr,.app-view .card-foot,.app-view .dashboard-footer,.app-view .dashboard-entry,
+.app-view .sponsor-callout li,.app-view .safety-grid article,.app-view .admin-dashboard,
+.app-view .campaign-admin-panel{border-width:1px;border-style:solid;border-color:var(--blue-border)}
+.app-view .dashboard-footer,.app-view .dashboard-entry{border-left:0;border-right:0;border-bottom:0}
+.app-view .sponsor-callout li{border-left:0;border-right:0;border-bottom:0}
+.app-view .safety-grid article{border-top:1px solid var(--blue-border)}
+.app-view .admin-dashboard{border-left:1px solid var(--blue-border);border-right:1px solid var(--blue-border);border-bottom:1px solid var(--blue-border)}
+@media(max-width:900px){
+  .app-sidebar{width:205px;min-width:205px}
+  .app-view .hero{grid-template-columns:1fr .8fr}
+}
+@media(max-width:680px){
+  .app-topbar{min-height:68px;height:68px;padding:0 16px;background:#fff}
+  .topbar-eyebrow{font-size:10px}.topbar-heading h1{font-size:20px}
+  .platform-status{font-size:11px}
+  .app-view .section{padding-left:18px;padding-right:18px}
+  .app-view .hero{padding-top:28px;padding-bottom:20px;gap:4px}
+  .app-view .hero h1{font-size:clamp(43px,11vw,58px);line-height:1.08;margin:15px 0}
+  .app-view .hero-text,.app-view .intro p,.app-view .sponsor-intro>div>p,.app-view .account-copy p,
+  .app-view .allocation-copy,.app-view .safety p,.app-view .updates p{font-size:14px;line-height:1.6}
+  .app-view .hero-actions{gap:12px;margin-top:18px}
+  .app-view .button{font-size:13px;min-height:44px;padding:11px 14px}
+  .app-view .hero-art{height:245px;margin-top:10px}
+  .app-view .hero-card{width:min(290px,82%);padding:16px}
+  .app-view .float-tag{font-size:11px;padding:9px 10px}
+  .app-view .ticker{font-size:10px;padding:11px 0}
+  .app-view .intro{padding-top:25px;padding-bottom:18px;gap:10px}
+  .app-view .intro h2,.app-view .sponsor-intro h2{font-size:28px;line-height:1.2}
+  .app-view .steps{gap:12px;padding-bottom:28px}
+  .app-view .step{padding:15px;grid-template-columns:25px 28px minmax(0,1fr);column-gap:10px}
+  .app-view .step h3,.app-view .safety h3{font-size:16px}
+  .app-view .step p,.app-view .safety p{font-size:13px}
+  .app-view .sponsor-section,.app-view .account-section{padding-top:28px;padding-bottom:28px}
+  .app-view .sponsor-intro{gap:16px}
+  .app-view .sponsor-callout,.app-view .sponsor-form-wrap,.app-view .account-panel{padding:16px}
+  .app-view .sponsor-form-grid,.app-view .campaign-form-grid{grid-template-columns:1fr;gap:12px}
+  .app-view .sponsor-form label,.app-view .account-panel label,.app-view .campaign-admin-form label{font-size:13px}
+  .app-view .sponsor-form input,.app-view .sponsor-form textarea,.app-view .account-panel input,
+  .app-view .campaign-admin-form input,.app-view .campaign-admin-form textarea,.app-view .campaign-admin-form select{font-size:15px;min-height:46px}
+  .app-view .allocation-section{padding:30px 0}
+  .app-view .allocation-inner{gap:20px}
+  .app-view .allocation-inner h2{font-size:34px;line-height:1.18}
+  .app-view .split-panel{padding:17px}
+  .app-view .split-row strong{font-size:34px}
+  .app-view .safety{padding-top:28px;padding-bottom:30px}
+  .app-view .safety-grid{gap:14px;margin-top:24px}
+  .app-view .safety-grid article{padding:15px}
+  .app-view .account-layout{grid-template-columns:1fr;gap:16px}
+  .app-view .account-copy h2{font-size:30px}
+  .app-view .dashboard-heading{align-items:flex-start;flex-direction:column;gap:8px}
+  .app-view .dashboard-heading h3{font-size:21px}
+  .app-view .dashboard-notice{display:grid;gap:5px}
+  .app-view .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .app-view .dashboard-stats article{padding:12px}
+  .app-view .dashboard-stats article>span,.app-view .dashboard-stats article small{font-size:12px}
+  .app-view .dashboard-stats article strong{font-size:21px}
+  .app-view .dashboard-lower{grid-template-columns:1fr;gap:12px}
+  .app-view .dashboard-box{padding:14px}
+  .app-view .dashboard-box-head h4{font-size:15px}
+  .app-view .dashboard-footer{align-items:stretch;flex-direction:column}
+  .app-view .dashboard-footer .button{width:100%}
+  .app-view .admin-heading{align-items:stretch;flex-direction:column}
+  .app-view .admin-heading .button{width:100%}
+  .app-view .updates{padding:22px 18px}
+  .app-view .updates-inner{align-items:flex-start;flex-direction:column;gap:14px}
+  .mobile-nav{height:68px;padding:7px 8px max(7px,env(safe-area-inset-bottom))}
+  .mobile-nav a>span{font-size:20px}.mobile-nav a small{font-size:11px}
+}
+@media(max-width:380px){
+  .app-view .hero h1{font-size:40px}
+  .app-view .dashboard-stats{grid-template-columns:1fr 1fr}
+  .app-view .float-tag{max-width:42%}
+}
