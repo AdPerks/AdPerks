@@ -350,3 +350,57 @@ body.app-screen.admin-screen #account .dashboard-footer { height:42px; margin:0;
   body.app-screen.admin-screen #account #admin-dashboard .campaign-admin-panel { max-height:68%; padding:6px; }
   body.app-screen.admin-screen #account .dashboard-footer { height:38px; }
 }
+
+
+/* Hard-lock the document viewport on every AdPerks app route. */
+html {
+  width:100%;
+  height:100%;
+  min-height:0;
+  overflow:hidden!important;
+  overscroll-behavior:none;
+  position:fixed;
+  inset:0;
+}
+body.app-screen {
+  position:fixed!important;
+  inset:0!important;
+  width:100%!important;
+  height:100dvh!important;
+  min-height:0!important;
+  max-height:100dvh!important;
+  margin:0!important;
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+  touch-action:pan-x;
+}
+body.app-screen .site-header {
+  position:absolute!important;
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  width:100%!important;
+  height:82px!important;
+}
+body.app-screen main {
+  position:absolute!important;
+  top:82px!important;
+  right:0!important;
+  bottom:0!important;
+  left:0!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  overflow:hidden!important;
+}
+body.app-screen main > section:not([hidden]) {
+  min-height:0!important;
+  max-height:100%!important;
+  overflow:hidden!important;
+}
+@media (max-width:760px) {
+  body.app-screen .site-header { height:70px!important; }
+  body.app-screen main { top:70px!important; }
+}
