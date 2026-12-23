@@ -1,6 +1,7 @@
 -- AdPerks allocation policy: 40% member pool / 60% platform pool.
+-- Compatible with the deployed campaigns table: do not assume updated_at or reward_pool exists.
 -- Applies to campaign creation/updates and independently confirmed sponsor funding.
--- This changes accounting allocations only; it does not enable ad-view verification or payouts.
+-- Accounting allocations only; this does not enable ad-view verification or payouts.
 
 begin;
 
@@ -10,15 +11,15 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  computed_member_pool numeric(12,2);
+  computed_member_pool numeric(14,2);
 begin
   if new.sponsor_budget is null or new.sponsor_budget < 0 then
     raise exception 'Sponsor budget must be zero or greater';
   end if;
+
   computed_member_pool := round(new.sponsor_budget * 0.40, 2);
   new.member_pool := computed_member_pool;
   new.platform_pool := round(new.sponsor_budget - computed_member_pool, 2);
-  new.reward_pool := computed_member_pool;
   return new;
 end;
 $$;
@@ -30,11 +31,10 @@ on public.campaigns
 for each row
 execute function public.enforce_campaign_allocation_split();
 
+-- Force the trigger to recalculate existing campaign pools without relying on
+-- optional timestamp or reward_pool columns.
 update public.campaigns
-set member_pool = round(sponsor_budget * 0.40, 2),
-    platform_pool = round(sponsor_budget - round(sponsor_budget * 0.40, 2), 2),
-    reward_pool = round(sponsor_budget * 0.40, 2),
-    updated_at = now();
+set sponsor_budget = sponsor_budget;
 
 create or replace function public.apply_confirmed_sponsor_funding()
 returns trigger
@@ -46,6 +46,7 @@ begin
   if (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin' then
     raise exception 'Only an authorized AdPerks administrator can confirm sponsor funding';
   end if;
+
   if tg_op = 'INSERT' then
     if new.status = 'confirmed' then
       raise exception 'Sponsor funding must be created as pending and independently verified before confirmation';
@@ -53,6 +54,7 @@ begin
     new.updated_at := now();
     return new;
   end if;
+
   if old.status = 'confirmed' then
     if new.status is distinct from old.status
       or new.amount is distinct from old.amount
@@ -66,6 +68,7 @@ begin
     end if;
     return new;
   end if;
+
   if new.status = 'confirmed' then
     if old.status <> 'pending' then
       raise exception 'Only pending sponsor funding can be confirmed';
@@ -79,17 +82,21 @@ begin
       or new.verification_note is null or length(btrim(new.verification_note)) < 10 then
       raise exception 'A valid verification source and audit note are required';
     end if;
+
     new.verified_at := coalesce(new.verified_at, now());
     new.received_at := coalesce(new.received_at, new.verified_at);
     new.confirmed_by := auth.uid();
+
+    -- Updating sponsor_budget invokes the campaign allocation trigger,
+    -- which applies the 40/60 split atomically.
     update public.campaigns
-      set sponsor_budget = sponsor_budget + new.amount,
-          updated_at = now()
+      set sponsor_budget = sponsor_budget + new.amount
       where id = new.campaign_id;
     if not found then
       raise exception 'Campaign not found';
     end if;
   end if;
+
   new.updated_at := now();
   return new;
 end;
