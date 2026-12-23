@@ -424,9 +424,14 @@ const fundingSaveButton = document.querySelector('#funding-save');
 const refreshFundingButton = document.querySelector('#refresh-funding');
 
 function setFundingStatus(message, isError = false) {
-  if (!fundingStatus) return;
-  fundingStatus.textContent = message;
-  fundingStatus.classList.toggle('is-error', isError);
+  const statusElement = document.getElementById('funding-form-status');
+  if (!statusElement) {
+    console.error('AdPerks funding status element is missing.');
+    return;
+  }
+  statusElement.textContent = String(message);
+  statusElement.classList.toggle('is-error', isError);
+  statusElement.setAttribute('data-funding-state', isError ? 'error' : 'ok');
 }
 
 async function loadFundingOptions(knownUser = null) {
