@@ -470,10 +470,23 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
     setCampaignFormStatus('End date must be later than start date.', true);
     return;
   }
+  const { data: sponsorRows, error: sponsorLookupError } = await supabase
+    .from('sponsors')
+    .select('id')
+    .eq('owner_id', authData.user.id)
+    .order('created_at', { ascending: false })
+    .limit(1);
+  if (sponsorLookupError || !sponsorRows?.length) {
+    setCampaignFormStatus('No sponsor profile is linked to this account. Approve a sponsor application and create its sponsor profile first.', true);
+    return;
+  }
   const payload = {
+    sponsor_id: sponsorRows[0].id,
     title,
     description: document.querySelector('#campaign-description').value.trim() || null,
     sponsor_budget: sponsorBudget,
+    reward_pool: memberPool,
+    reward_per_view: 0,
     member_pool: memberPool,
     platform_pool: platformPool,
     status: document.querySelector('#campaign-status').value,
