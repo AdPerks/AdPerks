@@ -62,3 +62,19 @@
 .dashboard-entry:first-child{border-top:0}
 .dashboard-entry strong{display:block;font-size:11px;color:#34583d;overflow-wrap:anywhere}
 .dashboard-entry .empty-state{margin:4px 0 0}
+
+
+/* Direct sponsor partnership section */
+.sponsor-section{padding-top:105px;padding-bottom:105px}
+.sponsor-intro{display:grid;grid-template-columns:.9fr 1.1fr;gap:55px;align-items:start;margin-top:25px}
+.sponsor-intro h2{font:800 clamp(34px,4.2vw,51px)/1.14 Manrope,sans-serif;letter-spacing:-2px;margin:0 0 18px;max-width:520px}
+.sponsor-intro p{font-size:14px;line-height:1.8;color:#718075;max-width:560px}
+.sponsor-callout{background:#fff;border:1px solid #e2e9df;border-radius:10px;padding:25px}
+.sponsor-label{font-size:9px;letter-spacing:1.6px;font-weight:800;color:#799365}
+.sponsor-callout ol{list-style:none;padding:0;margin:18px 0 0;counter-reset:sponsor-step}
+.sponsor-callout li{counter-increment:sponsor-step;display:grid;grid-template-columns:28px 1fr;column-gap:10px;padding:13px 0;border-top:1px solid #edf0eb}
+.sponsor-callout li:before{content:"0" counter(sponsor-step);grid-row:span 2;font:700 11px Manrope;color:#85a36c;padding-top:2px}
+.sponsor-callout li strong{font:700 13px Manrope;color:#254733}
+.sponsor-callout li span{font-size:11px;line-height:1.6;color:#7b877d;margin-top:4px}
+.sponsor-disclaimer{font-size:10px;line-height:1.7;color:#89948a;margin:22px 0 0;max-width:850px}
+@media(max-width:760px){.sponsor-section{padding-top:75px;padding-bottom:75px}.sponsor-intro{grid-template-columns:1fr;gap:20px}.sponsor-callout{padding:20px}}
