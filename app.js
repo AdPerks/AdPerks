@@ -523,7 +523,10 @@ function setSignedIn(user) {
     if (memberName) memberName.textContent = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Member';
     showMessage('Login successful. Your AdPerks account is connected.');
     void loadMemberDashboard(user);
-    if (isAdPerksAdmin(user)) void loadSponsorApplications();
+    if (isAdPerksAdmin(user)) {
+      void loadSponsorApplications();
+      void loadAdminCampaigns();
+    }
   } else {
     accountEmail.textContent = '';
     if (rewardBalance) rewardBalance.textContent = '₱0.00';
