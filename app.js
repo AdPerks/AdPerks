@@ -113,6 +113,22 @@ function formatPeso(amount) {
   }).format(Number(amount) || 0);
 }
 
+async function loadAllMemberRewardRows(userId) {
+  const rows = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from('reward_ledger')
+      .select('id,campaign_id,view_id,amount,currency,status,entry_type,created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (error) return { data: null, error };
+    rows.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  return { data: rows, error: null };
+}
+
 async function loadMemberDashboard(user) {
   if (!user) return;
   signedInMember = user;
@@ -125,7 +141,7 @@ async function loadMemberDashboard(user) {
     supabase.from('member_profiles').select('display_name').eq('user_id', user.id).maybeSingle(),
     supabase.from('campaigns').select('id,title,description,starts_at,ends_at').eq('status', 'active').order('created_at', { ascending: false }),
     supabase.from('campaign_views').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'verified'),
-    supabase.from('reward_ledger').select('id,campaign_id,view_id,amount,currency,status,entry_type,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1000)
+    loadAllMemberRewardRows(user.id)
   ]);
 
   // Load each dashboard area independently. A missing profile, views, or
@@ -538,6 +554,16 @@ async function loadSponsorFunding(knownUser = null) {
     meta.textContent = 'Recorded: ' + new Date(record.created_at).toLocaleString('en-PH') +
       (record.received_at ? ' · Confirmed: ' + new Date(record.received_at).toLocaleString('en-PH') : '');
     card.append(heading, amount, meta);
+    if (record.status === 'confirmed') {
+      const verification = document.createElement('p');
+      verification.className = 'application-meta';
+      verification.textContent = record.verification_method
+        ? 'Verified via ' + record.verification_method.replace(/_/g, ' ') +
+          (record.verified_at ? ' · ' + new Date(record.verified_at).toLocaleString('en-PH') : '') +
+          (record.verification_note ? ' · Audit note: ' + record.verification_note : '')
+        : 'Legacy confirmation · verification details were not captured by the current audit workflow.';
+      card.append(verification);
+    }
     if (record.status === 'pending') {
       const actions = document.createElement('div');
       actions.className = 'application-actions';
