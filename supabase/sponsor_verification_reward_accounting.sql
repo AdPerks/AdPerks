@@ -51,7 +51,8 @@ begin
       or new.payment_reference is null or length(btrim(new.payment_reference)) < 4 then
       raise exception 'A real provider and exact payment reference are required';
     end if;
-    if new.verification_method not in ('bank_statement','provider_dashboard','official_receipt','other')
+    if new.verification_method is null
+      or new.verification_method not in ('bank_statement','provider_dashboard','official_receipt','other')
       or new.verification_note is null or length(btrim(new.verification_note)) < 10 then
       raise exception 'A valid verification source and audit note are required';
     end if;
