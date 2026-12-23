@@ -332,3 +332,97 @@ body.app-screen.account-screen .dashboard-footer{justify-content:space-between;p
  body.app-screen #updates{padding:14px 18px}
  body.app-screen #updates .updates-inner{align-items:flex-start;justify-content:center;flex-direction:column;gap:12px}
 }
+
+
+/* Sponsor screen: use the full app viewport without shrinking the content */
+body.app-screen #sponsors:not(.sponsor-application-screen) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 0;
+}
+body.app-screen #sponsors .sponsor-intro {
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  body.app-screen #sponsors:not(.sponsor-application-screen) {
+    padding: 20px 20px 24px;
+    gap: 14px;
+  }
+  body.app-screen #sponsors .section-kicker {
+    flex: 0 0 auto;
+    font-size: 10px;
+    letter-spacing: 2.2px;
+  }
+  body.app-screen #sponsors .sponsor-intro {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    gap: 16px;
+  }
+  body.app-screen #sponsors .sponsor-intro > div:first-child {
+    flex: 0 0 auto;
+  }
+  body.app-screen #sponsors .sponsor-intro h2 {
+    max-width: 560px;
+    margin: 0 0 10px;
+    font-size: clamp(27px, 7vw, 36px);
+    line-height: 1.12;
+    letter-spacing: -1.4px;
+  }
+  body.app-screen #sponsors .sponsor-intro p {
+    max-width: 680px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  body.app-screen #sponsors .sponsor-callout {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding: 16px 18px;
+    border-radius: 14px;
+  }
+  body.app-screen #sponsors .sponsor-label {
+    flex: 0 0 auto;
+    font-size: 10px;
+    letter-spacing: 1.8px;
+  }
+  body.app-screen #sponsors .sponsor-callout ol {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: space-evenly;
+    min-height: 0;
+    margin: 12px 0 0;
+  }
+  body.app-screen #sponsors .sponsor-callout li {
+    flex: 1 1 0;
+    align-content: center;
+    grid-template-columns: 38px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 10px 0;
+  }
+  body.app-screen #sponsors .sponsor-callout li:before {
+    font-size: 14px;
+  }
+  body.app-screen #sponsors .sponsor-callout li strong {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  body.app-screen #sponsors .sponsor-callout li span {
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  body.app-screen #sponsors .sponsor-disclaimer {
+    flex: 0 0 auto;
+    max-width: 720px;
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+}
