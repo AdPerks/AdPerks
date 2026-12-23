@@ -353,3 +353,40 @@ a{color:inherit}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* ROOT-CAUSE FIX: app-view is a vertical flex scroller.
+   Its section children must not flex-shrink to the viewport height;
+   shrinking was compressing the hero, ticker, intro and cards into each other. */
+.app-view{display:block!important;overflow-x:hidden;overflow-y:auto!important}
+.app-view>section{display:flow-root;flex:none!important;width:100%;min-width:0;min-height:max-content}
+#view-overview>.hero{display:grid;flex:none!important;min-height:0;height:auto;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center}
+#view-overview>.ticker{display:block;flex:none!important;width:100%;min-height:44px;height:auto;overflow:hidden;white-space:nowrap}
+#view-overview>.intro{display:grid;flex:none!important;min-height:0;height:auto}
+#view-overview>.steps{display:grid;flex:none!important;min-height:0;height:auto}
+#view-overview .hero-copy{display:flex;flex-direction:column;align-items:flex-start;min-width:0;width:100%;height:auto}
+#view-overview .hero-copy h1{position:relative;display:block;width:100%;margin:18px 0 16px;line-height:1.04;overflow-wrap:normal}
+#view-overview .hero-copy .hero-text{position:relative;display:block;width:100%;max-width:52ch;margin:0 0 18px;line-height:1.65}
+#view-overview .hero-actions{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 16px}
+#view-overview .small-note{position:relative;display:block;width:100%;margin:0;line-height:1.6}
+#view-overview .hero-art{position:relative;display:grid;flex:none;min-width:0;width:100%;height:420px;min-height:340px;align-self:center}
+#view-overview .ticker>div{display:block;width:max-content;min-width:100%;line-height:1.5}
+@media(max-width:760px){
+ #view-overview>.hero{grid-template-columns:minmax(0,1fr);gap:10px;padding-top:30px;padding-bottom:20px}
+ #view-overview .hero-copy{grid-row:1}
+ #view-overview .hero-copy h1{font-size:clamp(40px,10vw,52px);line-height:1.06;letter-spacing:-1.8px;margin:16px 0 14px}
+ #view-overview .hero-copy .hero-text{font-size:15px;line-height:1.65;margin-bottom:17px}
+ #view-overview .hero-actions{width:100%;gap:12px;margin-bottom:15px}
+ #view-overview .hero-actions .button{min-height:48px}
+ #view-overview .small-note{font-size:12px;line-height:1.6}
+ #view-overview .hero-art{grid-row:2;height:350px;min-height:330px;margin:4px auto 0;max-width:440px}
+ #view-overview>.ticker{min-height:42px;padding:12px 0}
+ #view-overview>.intro{grid-template-columns:minmax(0,1fr);gap:10px;padding-top:34px;padding-bottom:24px}
+ #view-overview>.steps{grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:36px}
+}
+@media(max-width:420px){
+ #view-overview>.hero{padding-top:24px;padding-bottom:17px}
+ #view-overview .hero-copy h1{font-size:40px;letter-spacing:-1.5px}
+ #view-overview .hero-art{height:320px;min-height:310px}
+ #view-overview .hero-card{width:min(285px,82%);padding:16px}
+ #view-overview .float-tag{max-width:36%;font-size:10px;line-height:1.3}
+}
