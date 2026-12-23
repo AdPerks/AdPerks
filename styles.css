@@ -190,3 +190,163 @@ main>[hidden]{display:none!important}
   body.account-screen .account-panel form { gap: 6px; }
   body.account-screen .account-panel input { padding: 9px 10px; }
 }
+
+
+/* Global fixed-screen navigation: every route fits the visible device viewport. */
+html, body { width:100%; height:100%; }
+body.app-screen { height:100dvh; overflow:hidden; overscroll-behavior:none; }
+body.app-screen .site-header { position:relative; top:auto; height:82px; }
+body.app-screen main { height:calc(100dvh - 82px); min-height:0; overflow:hidden; }
+body.app-screen main > section:not([hidden]) { height:100%; min-height:0; max-height:100%; overflow:hidden; }
+body.app-screen .footer { display:none; }
+body.app-screen main > .ticker { height:34px!important; padding:9px 0; }
+body.app-screen main > #home { min-height:0; padding-top:22px; padding-bottom:22px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+body.app-screen #home .hero-art { height:min(62vh,450px); }
+body.app-screen #how { height:40%; padding-top:22px; padding-bottom:12px; }
+body.app-screen main > .steps { height:60%; padding-top:8px; padding-bottom:18px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+body.app-screen .steps .step { min-height:0; padding:16px; }
+body.app-screen #sponsors { padding-top:16px; padding-bottom:16px; }
+body.app-screen #sponsors .sponsor-intro { margin-top:10px; gap:20px; grid-template-columns:.9fr 1.1fr; }
+body.app-screen #sponsors .sponsor-intro h2 { font-size:clamp(24px,3vw,38px); margin-bottom:8px; }
+body.app-screen #sponsors .sponsor-intro p { font-size:12px; line-height:1.5; margin-bottom:0; }
+body.app-screen #sponsors .sponsor-callout { padding:12px 16px; }
+body.app-screen #sponsors .sponsor-callout ol { margin-top:8px; }
+body.app-screen #sponsors .sponsor-callout li { padding:7px 0; }
+body.app-screen #sponsors .sponsor-callout li strong { font-size:11px; }
+body.app-screen #sponsors .sponsor-callout li span { font-size:9px; line-height:1.35; }
+body.app-screen #sponsors .sponsor-disclaimer { margin:8px 0 0; font-size:9px; line-height:1.35; }
+body.app-screen #sponsors .sponsor-form-wrap { display:none; }
+body.app-screen.sponsor-application-screen #sponsors .section-kicker,
+body.app-screen.sponsor-application-screen #sponsors .sponsor-intro,
+body.app-screen.sponsor-application-screen #sponsors .sponsor-disclaimer { display:none; }
+body.app-screen.sponsor-application-screen #sponsors .sponsor-form-wrap { display:grid; height:100%; min-height:0; margin:0; padding:16px; overflow:hidden; grid-template-columns:.7fr 1.3fr; gap:18px; }
+body.app-screen.sponsor-application-screen #sponsors .sponsor-form-copy h3 { font-size:clamp(22px,3vw,34px); }
+body.app-screen.sponsor-application-screen #sponsors .sponsor-form { min-height:0; gap:8px; }
+body.app-screen.sponsor-application-screen #sponsors .sponsor-form-grid { gap:8px; }
+body.app-screen.sponsor-application-screen #sponsors .sponsor-form label { gap:4px; font-size:10px; }
+body.app-screen.sponsor-application-screen #sponsors .sponsor-form input:not([type=checkbox]),
+body.app-screen.sponsor-application-screen #sponsors .sponsor-form textarea { padding:8px 10px; font-size:11px; }
+body.app-screen.sponsor-application-screen #sponsors .sponsor-form textarea { min-height:52px; }
+body.app-screen #allocation { padding-top:18px; padding-bottom:18px; }
+body.app-screen #allocation .allocation-inner { height:100%; min-height:0; gap:22px; }
+body.app-screen #allocation .example { margin-top:12px; padding:12px; }
+body.app-screen #allocation .example p { font-size:9px; line-height:1.4; }
+body.app-screen #safety { padding-top:28px; padding-bottom:20px; }
+body.app-screen #safety .safety-grid { margin-top:25px; gap:18px; }
+body.app-screen #safety .safety-grid article { padding-top:12px; }
+body.app-screen #safety h3 { margin:14px 0 7px; }
+body.app-screen #safety p { font-size:11px; }
+body.app-screen #account { padding-top:12px; padding-bottom:12px; }
+body.app-screen #account > .section-kicker { display:none; }
+body.app-screen #account > .account-layout { height:100%; min-height:0; margin:0; gap:20px; }
+body.app-screen #account .account-panel { min-height:0; overflow:hidden; }
+body.app-screen #updates { padding:20px max(8vw,26px); }
+body.app-screen #updates .updates-inner { height:100%; }
+body.app-screen.admin-screen #account > .account-layout { display:block; }
+body.app-screen.admin-screen #account .account-copy,
+body.app-screen.admin-screen #account .account-panel > #auth-status,
+body.app-screen.admin-screen #account .account-panel > #auth-form,
+body.app-screen.admin-screen #account .account-panel > .resend-actions { display:none!important; }
+body.app-screen.admin-screen #account .account-panel { height:100%; padding:10px; }
+body.app-screen.admin-screen #account #account-view { display:block!important; height:100%; min-height:0; }
+body.app-screen.admin-screen #account .member-dashboard { display:block; height:100%; overflow:hidden; }
+body.app-screen.admin-screen #account .dashboard-heading,
+body.app-screen.admin-screen #account .dashboard-notice,
+body.app-screen.admin-screen #account .dashboard-stats,
+body.app-screen.admin-screen #account .dashboard-box,
+body.app-screen.admin-screen #account .dashboard-lower { display:none!important; }
+body.app-screen.admin-screen #account #admin-dashboard { display:block!important; height:calc(100% - 42px); min-height:0; overflow:hidden; margin:0; padding:10px; }
+body.app-screen.admin-screen #account #admin-dashboard > .admin-heading { margin-bottom:8px; }
+body.app-screen.admin-screen #account #admin-dashboard > #sponsor-applications-list { max-height:24%; overflow:hidden; }
+body.app-screen.admin-screen #account #admin-dashboard .campaign-admin-panel { margin-top:8px; padding:10px; max-height:68%; overflow:hidden; }
+body.app-screen.admin-screen #account #admin-dashboard .campaign-admin-form { display:none; }
+body.app-screen.admin-screen #account .dashboard-footer { height:42px; margin:0; padding:5px; }
+
+@media (max-width:760px) {
+  body.app-screen .site-header { height:70px; }
+  body.app-screen main { height:calc(100dvh - 70px); }
+  body.app-screen main > #home { display:grid; grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); padding:10px 18px; gap:0; }
+  body.app-screen #home .hero-copy { align-self:center; }
+  body.app-screen #home h1 { font-size:clamp(34px,9vw,48px); margin:8px 0; letter-spacing:-1.5px; }
+  body.app-screen #home .hero-text { font-size:11px; line-height:1.45; margin-bottom:8px; }
+  body.app-screen #home .hero-actions { margin-top:10px; gap:12px; flex-wrap:wrap; }
+  body.app-screen #home .hero-actions .button { padding:9px 11px; font-size:10px; }
+  body.app-screen #home .small-note { margin-top:8px; font-size:8px; }
+  body.app-screen #home .hero-art { height:100%; min-height:0; }
+  body.app-screen #home .orbit { width:min(64vw,245px); height:min(64vw,245px); }
+  body.app-screen #home .orbit-two { width:min(52vw,200px); height:min(52vw,200px); }
+  body.app-screen #home .hero-card { width:min(270px,82vw); padding:12px 14px; }
+  body.app-screen #home .donut { width:100px; height:100px; margin:12px auto; }
+  body.app-screen #home .donut:before { width:72px; height:72px; }
+  body.app-screen #home .donut-center strong { font-size:19px; }
+  body.app-screen #home .legend { gap:6px; font-size:8px; }
+  body.app-screen #home .tag-one { top:4px; }
+  body.app-screen #home .tag-two { bottom:4px; }
+  body.app-screen #how { height:42%; padding:14px 18px 6px; grid-template-columns:1fr; gap:6px; }
+  body.app-screen #how h2 { font-size:clamp(22px,6vw,30px); letter-spacing:-1px; margin:0 0 7px; }
+  body.app-screen #how p { font-size:10px; line-height:1.45; margin:0; }
+  body.app-screen main > .steps { height:58%; padding:5px 18px 12px; grid-template-columns:1fr; grid-template-rows:repeat(3,minmax(0,1fr)); gap:6px; }
+  body.app-screen .steps .step { padding:8px 10px; display:grid; grid-template-columns:32px 1fr; grid-template-rows:auto auto; column-gap:8px; align-content:center; }
+  body.app-screen .steps .step-number { grid-row:span 2; }
+  body.app-screen .steps .step-icon { display:none; }
+  body.app-screen .steps .step h3 { font-size:11px; margin:0 0 3px; }
+  body.app-screen .steps .step p { font-size:9px; line-height:1.25; }
+  body.app-screen #sponsors { padding:10px 14px; }
+  body.app-screen #sponsors .section-kicker { font-size:8px; }
+  body.app-screen #sponsors .sponsor-intro { margin-top:6px; grid-template-columns:1fr; gap:6px; }
+  body.app-screen #sponsors .sponsor-intro h2 { font-size:23px; line-height:1.1; margin:0 0 5px; }
+  body.app-screen #sponsors .sponsor-intro p { font-size:9px; line-height:1.3; }
+  body.app-screen #sponsors .sponsor-callout { padding:7px 10px; }
+  body.app-screen #sponsors .sponsor-label { font-size:7px; }
+  body.app-screen #sponsors .sponsor-callout ol { margin:4px 0 0; }
+  body.app-screen #sponsors .sponsor-callout li { grid-template-columns:20px 1fr; padding:4px 0; }
+  body.app-screen #sponsors .sponsor-callout li strong { font-size:9px; }
+  body.app-screen #sponsors .sponsor-callout li span { font-size:7px; line-height:1.2; margin-top:2px; }
+  body.app-screen #sponsors .sponsor-disclaimer { font-size:7px; line-height:1.2; margin-top:5px; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form-wrap { grid-template-columns:1fr; gap:5px; padding:9px; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form-copy h3 { font-size:18px; margin:3px 0; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form-copy p { font-size:8px; line-height:1.2; margin:0; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form { gap:5px; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form-grid { grid-template-columns:1fr 1fr; gap:5px; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form label { font-size:8px; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form input:not([type=checkbox]),
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form textarea { padding:5px 6px; font-size:9px; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form textarea { min-height:35px; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-consent { font-size:7px; line-height:1.2; }
+  body.app-screen.sponsor-application-screen #sponsors .sponsor-form .button { padding:7px; font-size:9px; }
+  body.app-screen #allocation { padding:10px 16px; }
+  body.app-screen #allocation .allocation-inner { grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); gap:6px; }
+  body.app-screen #allocation h2 { font-size:22px; letter-spacing:-1px; margin:4px 0; }
+  body.app-screen #allocation .allocation-copy,
+  body.app-screen #allocation .light-note { font-size:8px; line-height:1.25; margin:3px 0; }
+  body.app-screen #allocation .example { margin-top:5px; padding:6px; }
+  body.app-screen #allocation .example span { font-size:7px; }
+  body.app-screen #allocation .example p { font-size:7px; line-height:1.2; margin:3px 0; }
+  body.app-screen #allocation .split-panel { padding:10px; }
+  body.app-screen #allocation .split-row { margin-top:8px; }
+  body.app-screen #allocation .split-row strong { font-size:25px; }
+  body.app-screen #safety { padding:14px 18px; }
+  body.app-screen #safety h2 { font-size:25px; letter-spacing:-1px; margin:5px 0; }
+  body.app-screen #safety .safety-grid { grid-template-columns:1fr; gap:8px; margin-top:10px; }
+  body.app-screen #safety .safety-grid article { padding-top:6px; }
+  body.app-screen #safety h3 { font-size:11px; margin:4px 0; }
+  body.app-screen #safety p { font-size:9px; line-height:1.25; }
+  body.app-screen #account { padding:8px 12px; }
+  body.app-screen #account > .account-layout { display:block; }
+  body.app-screen #account .account-copy { display:none; }
+  body.app-screen #account .account-panel { height:100%; padding:10px; }
+  body.app-screen #account .account-panel form { gap:5px; }
+  body.app-screen #account .account-panel label { margin-top:3px; font-size:9px; }
+  body.app-screen #account .account-panel input { padding:7px; font-size:11px; }
+  body.app-screen #account .auth-actions { flex-direction:row; gap:6px; margin-top:6px; }
+  body.app-screen #account .auth-actions .button { padding:8px; font-size:9px; }
+  body.app-screen #updates { padding:12px 18px; }
+  body.app-screen #updates .updates-inner { flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; }
+  body.app-screen #updates h2 { font-size:25px; margin:5px 0; }
+  body.app-screen #updates p { font-size:10px; line-height:1.4; }
+  body.app-screen.admin-screen #account #admin-dashboard { height:calc(100% - 38px); padding:6px; }
+  body.app-screen.admin-screen #account #admin-dashboard .admin-heading h3 { font-size:15px; margin:3px 0; }
+  body.app-screen.admin-screen #account #admin-dashboard .admin-heading p { font-size:8px; margin:2px 0; }
+  body.app-screen.admin-screen #account #admin-dashboard .campaign-admin-panel { max-height:68%; padding:6px; }
+  body.app-screen.admin-screen #account .dashboard-footer { height:38px; }
+}
