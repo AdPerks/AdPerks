@@ -426,3 +426,78 @@ body.app-screen #sponsors .sponsor-intro {
     line-height: 1.45;
   }
 }
+
+
+/* Typography and sponsor-screen layout correction */
+#app-shell, #app-shell * {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  font-style: normal;
+}
+#app-shell :is(h1,h2,h3,h4,p,span,strong,small,label,a,button,li) {
+  transform: none !important;
+  rotate: none !important;
+  scale: none !important;
+  skew: none !important;
+}
+#app-shell .hero-card { transform: none !important; }
+@media (min-width: 761px) {
+  body.app-screen #sponsors:not(.sponsor-application-screen) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: clamp(12px, 2vh, 22px);
+    padding: clamp(20px, 3vh, 36px) clamp(28px, 6vw, 88px);
+  }
+  body.app-screen #sponsors:not(.sponsor-application-screen) .sponsor-intro {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: stretch;
+    min-height: 0;
+    margin: 0;
+  }
+  body.app-screen #sponsors .sponsor-intro > div:first-child {
+    align-self: center;
+  }
+  body.app-screen #sponsors .sponsor-callout {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  body.app-screen #sponsors .sponsor-callout ol {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: space-evenly;
+    margin-top: 12px;
+  }
+  body.app-screen #sponsors .sponsor-callout li {
+    flex: 1 1 0;
+    align-content: center;
+    padding: clamp(10px, 1.6vh, 18px) 0;
+  }
+  body.app-screen #sponsors .sponsor-disclaimer {
+    flex: 0 0 auto;
+    margin: 0;
+    max-width: 900px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 760px) {
+  body.app-screen #sponsors:not(.sponsor-application-screen) {
+    gap: 10px;
+  }
+  body.app-screen #sponsors .sponsor-intro {
+    flex: 1 1 auto;
+  }
+  body.app-screen #sponsors .sponsor-callout li strong {
+    font-size: 13px;
+  }
+  body.app-screen #sponsors .sponsor-callout li span {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+}
