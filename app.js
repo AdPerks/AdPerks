@@ -707,6 +707,25 @@ function setCampaignFormStatus(message, isError = false) {
   campaignFormStatus.classList.toggle('is-error', isError);
 }
 
+function syncCampaignAllocation() {
+  const budgetInput = document.querySelector('#campaign-budget');
+  const memberInput = document.querySelector('#campaign-member-pool');
+  const platformInput = document.querySelector('#campaign-platform-pool');
+  if (!budgetInput || !memberInput || !platformInput) return;
+  const budget = Number(budgetInput.value || 0);
+  if (!Number.isFinite(budget) || budget < 0) {
+    memberInput.value = '0.00';
+    platformInput.value = '0.00';
+    return;
+  }
+  const memberPool = Math.round((budget * 40) + Number.EPSILON) / 100;
+  const platformPool = Math.round((budget - memberPool) * 100) / 100;
+  memberInput.value = memberPool.toFixed(2);
+  platformInput.value = platformPool.toFixed(2);
+}
+
+document.querySelector('#campaign-budget')?.addEventListener('input', syncCampaignAllocation);
+
 function resetCampaignForm() {
   campaignAdminForm?.reset();
   const id = document.querySelector('#campaign-id');
@@ -716,8 +735,7 @@ function resetCampaignForm() {
   const platformPool = document.querySelector('#campaign-platform-pool');
   const status = document.querySelector('#campaign-status');
   if (budget) budget.value = '0';
-  if (memberPool) memberPool.value = '0';
-  if (platformPool) platformPool.value = '0';
+  syncCampaignAllocation();
   if (status) status.value = 'draft';
   if (campaignSaveButton) campaignSaveButton.textContent = 'Save campaign';
   if (campaignCancelEdit) campaignCancelEdit.hidden = true;
@@ -729,8 +747,7 @@ function editCampaign(campaign) {
   document.querySelector('#campaign-title').value = campaign.title || '';
   document.querySelector('#campaign-description').value = campaign.description || '';
   document.querySelector('#campaign-budget').value = campaign.sponsor_budget ?? 0;
-  document.querySelector('#campaign-member-pool').value = campaign.member_pool ?? 0;
-  document.querySelector('#campaign-platform-pool').value = campaign.platform_pool ?? 0;
+  syncCampaignAllocation();
   document.querySelector('#campaign-status').value = campaign.status || 'draft';
   document.querySelector('#campaign-starts').value = campaign.starts_at ? new Date(campaign.starts_at).toISOString().slice(0,16) : '';
   document.querySelector('#campaign-ends').value = campaign.ends_at ? new Date(campaign.ends_at).toISOString().slice(0,16) : '';
@@ -801,13 +818,15 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
     return;
   }
   const number = (selector) => Number(document.querySelector(selector)?.value || 0);
+  syncCampaignAllocation();
   const sponsorBudget = number('#campaign-budget');
   const memberPool = number('#campaign-member-pool');
   const platformPool = number('#campaign-platform-pool');
+  const expectedMemberPool = Math.round((sponsorBudget * 40) + Number.EPSILON) / 100;
+  const expectedPlatformPool = Math.round((sponsorBudget - expectedMemberPool) * 100) / 100;
   if (![sponsorBudget, memberPool, platformPool].every(Number.isFinite) ||
-      sponsorBudget < 0 || memberPool < 0 || platformPool < 0 ||
-      memberPool + platformPool > sponsorBudget) {
-    setCampaignFormStatus('Check the amounts. Member pool plus platform pool must not exceed sponsor budget.', true);
+      sponsorBudget < 0 || memberPool !== expectedMemberPool || platformPool !== expectedPlatformPool) {
+    setCampaignFormStatus('Allocation must be exactly 40% for members and 60% for AdPerks.', true);
     return;
   }
   const title = document.querySelector('#campaign-title').value.trim();
