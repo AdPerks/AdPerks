@@ -124,23 +124,20 @@ async function loadMemberDashboard(user) {
     supabase.from('reward_ledger').select('id,amount,currency,status,entry_type,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5)
   ]);
 
-  const dashboardChecks = [
+  // Load each dashboard area independently. A missing profile, views, or
+  // reward permission must not prevent active campaigns from appearing.
+  for (const [tableName, result] of [
     ['member_profiles', profileResult],
     ['campaigns', campaignsResult],
     ['campaign_views', viewsResult],
     ['reward_ledger', rewardsResult]
-  ];
-  const failedCheck = dashboardChecks.find(([, result]) => result.error);
-  if (failedCheck) {
-    const [tableName, failedResult] = failedCheck;
-    const detail = failedResult.error?.message || 'Unknown database error';
-    console.error('AdPerks dashboard data error in ' + tableName + ':', failedResult.error);
-    addEmptyMessage(campaignList, 'Could not load campaign data. Please refresh and try again.');
-    addEmptyMessage(activityList, 'Could not load activity. Please refresh and try again.');
-    const visibleError = 'Database error in ' + tableName + ': ' + detail;
+  ]) {
+    if (result.error) console.error('AdPerks dashboard data error in ' + tableName + ':', result.error);
+  }
+  if (campaignsResult.error) {
+    const visibleError = 'Could not load campaigns: ' + (campaignsResult.error.message || 'Unknown database error');
+    addEmptyMessage(campaignList, visibleError);
     if (dashboardError) { dashboardError.textContent = visibleError; dashboardError.hidden = false; }
-    showMessage(visibleError, true);
-    return;
   }
 
   if (profileResult.data?.display_name) {
