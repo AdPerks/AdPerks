@@ -296,7 +296,7 @@ body{height:100%;min-height:100%;margin:0;overflow:hidden;background:var(--ap-pa
 .account-avatar{width:31px;height:31px;display:grid;place-items:center;border-radius:50%;background:#e8f1eb;color:var(--ap-green);font-weight:800}
 .app-content{flex:1;min-height:0;overflow:hidden;position:relative;background:var(--ap-paper)}
 .app-view{width:100%;height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bdcec2 transparent;display:flex;flex-direction:column}
-.app-view[hidden]{display:none!important}
+[hidden],.app-view[hidden]{display:none!important}
 .app-view::-webkit-scrollbar{width:8px}
 .app-view::-webkit-scrollbar-thumb{background:#c7d5cc;border:2px solid var(--ap-paper);border-radius:10px}
 .app-view>.section,.app-view>section{width:100%;max-width:none}
