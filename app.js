@@ -49,6 +49,7 @@ const campaignCount = document.querySelector('#campaign-count');
 const campaignCountLabel = document.querySelector('#campaign-count-label');
 const campaignList = document.querySelector('#campaign-list');
 const activityList = document.querySelector('#activity-list');
+const dashboardError = document.querySelector('#dashboard-error');
 
 function addEmptyMessage(container, message) {
   if (!container) return;
@@ -68,6 +69,7 @@ async function loadMemberDashboard(user) {
   if (!user) return;
   addEmptyMessage(campaignList, 'Loading active campaigns…');
   addEmptyMessage(activityList, 'Loading your activity…');
+  if (dashboardError) { dashboardError.hidden = true; dashboardError.textContent = ''; }
 
   const [profileResult, campaignsResult, viewsResult, rewardsResult] = await Promise.all([
     supabase.from('member_profiles').select('display_name').eq('user_id', user.id).maybeSingle(),
@@ -89,7 +91,9 @@ async function loadMemberDashboard(user) {
     console.error('AdPerks dashboard data error in ' + tableName + ':', failedResult.error);
     addEmptyMessage(campaignList, 'Could not load campaign data. Please refresh and try again.');
     addEmptyMessage(activityList, 'Could not load activity. Please refresh and try again.');
-    showMessage('Dashboard database error (' + tableName + '): ' + detail, true);
+    const visibleError = 'Database error in ' + tableName + ': ' + detail;
+    if (dashboardError) { dashboardError.textContent = visibleError; dashboardError.hidden = false; }
+    showMessage(visibleError, true);
     return;
   }
 
