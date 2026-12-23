@@ -314,7 +314,7 @@ body{overflow:hidden;background:var(--ap-paper);color:var(--ap-ink)}
 .app-view .orbit{border-color:#d7ded3}.app-view .orbit-two{border-color:#dfe4d9}
 .app-view .hero-card{width:min(320px,88%);padding:19px 21px;border:1px solid #fff;border-radius:17px;background:linear-gradient(145deg,#fffefa,#f7f6ef);box-shadow:0 18px 38px #263c3214,inset 0 1px 0 #fff;transform:perspective(900px) rotateY(-5deg) rotateX(2deg)}
 .app-view .mini-brand{background:#78947f;color:#fff}
-.app-view .donut{width:132px;height:132px;margin:16px auto;background:conic-gradient(#c7b995 0 15%,#78947f 15% 100%);box-shadow:0 6px 16px #263c3210}
+.app-view .donut{width:132px;height:132px;margin:16px auto;background:conic-gradient(#c7b995 0 40%,#78947f 40% 100%);box-shadow:0 6px 16px #263c3210}
 .app-view .donut:before{width:96px;height:96px;background:#fffefa}
 .app-view .donut-center strong{color:#263c32}
 .app-view .legend{font-size:9px;color:#667269}
@@ -514,7 +514,7 @@ body{font-family:'DM Sans',Arial,sans-serif}
 .app-view .text-link{color:#1769AA}
 .app-view .hero-card{background:#FFFFFF;border-color:#DCE5EF;box-shadow:0 18px 42px rgba(16,42,67,.10);transform:none!important}
 .app-view .mini-brand{background:#1769AA;color:#FFFFFF}
-.app-view .donut{background:conic-gradient(#DCEEFF 0 15%,#1769AA 15% 100%);box-shadow:0 6px 16px rgba(16,42,67,.08)}
+.app-view .donut{background:conic-gradient(#DCEEFF 0 40%,#1769AA 40% 100%);box-shadow:0 6px 16px rgba(16,42,67,.08)}
 .app-view .donut:before{background:#FFFFFF}
 .app-view .donut-center strong{color:#102A43}
 .app-view .legend{color:#718096}
@@ -620,7 +620,7 @@ html,body,#app-shell.app-shell,.app-content,.app-view{background:#F2F6FF;color:#
 .app-view .application-card,.app-view .safety-grid article,.app-view .split-panel{
   background:#fff;border-color:#D5E1F2;box-shadow:var(--ap-shadow)
 }
-.app-view .donut{background:conic-gradient(#A9C8FF 0 15%,#155EEF 15% 100%)}
+.app-view .donut{background:conic-gradient(#A9C8FF 0 40%,#155EEF 40% 100%)}
 .app-view .donut-center strong,.app-view .dashboard-stats article strong,.app-view .split-row strong{color:#0B1F44}
 .app-view .member{background:#A9C8FF}.app-view .platform{background:#155EEF}
 .app-view .float-tag{background:#fff;border:1px solid #D5E1F2;color:#14284D}
