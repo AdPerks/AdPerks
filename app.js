@@ -319,5 +319,43 @@ try {
   showMessage(error.message || 'Could not check your AdPerks session. Refresh the page and try again.', true);
 }
 
+
+const sponsorForm = document.querySelector('#sponsor-form');
+const sponsorSubmit = document.querySelector('#sponsor-submit');
+const sponsorFormStatus = document.querySelector('#sponsor-form-status');
+sponsorForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!sponsorForm.reportValidity()) return;
+  const formData = new FormData(sponsorForm);
+  const budgetText = String(formData.get('proposed_budget') || '').trim();
+  const proposal = {
+    business_name: String(formData.get('business_name') || '').trim(),
+    contact_name: String(formData.get('contact_name') || '').trim(),
+    email: String(formData.get('email') || '').trim(),
+    website: String(formData.get('website') || '').trim() || null,
+    campaign_goal: String(formData.get('campaign_goal') || '').trim(),
+    campaign_description: String(formData.get('campaign_description') || '').trim(),
+    proposed_budget: budgetText ? Number(budgetText) : null
+  };
+  if (!formData.get('consent')) return;
+  sponsorSubmit.disabled = true;
+  sponsorSubmit.textContent = 'Submitting…';
+  sponsorFormStatus.textContent = 'Sending your proposal securely…';
+  sponsorFormStatus.classList.remove('is-error');
+  try {
+    const { error } = await supabase.from('sponsor_applications').insert(proposal);
+    if (error) throw error;
+    sponsorForm.reset();
+    sponsorFormStatus.textContent = 'Thank you. Your sponsor proposal has been submitted for review. This is not a campaign approval or payment request.';
+  } catch (error) {
+    console.error('Sponsor application submission failed:', error);
+    sponsorFormStatus.textContent = 'We could not submit your proposal. The database setup may still be pending. Please try again later.';
+    sponsorFormStatus.classList.add('is-error');
+  } finally {
+    sponsorSubmit.disabled = false;
+    sponsorSubmit.textContent = 'Submit sponsor application';
+  }
+});
+
 const year = document.querySelector('#year');
 if (year) year.textContent = new Date().getFullYear();
