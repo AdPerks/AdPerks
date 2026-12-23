@@ -404,3 +404,74 @@ body.app-screen main > section:not([hidden]) {
   body.app-screen .site-header { height:70px!important; }
   body.app-screen main { top:70px!important; }
 }
+
+
+/* Root-cause layout: one fixed app shell owns the viewport; main content cannot
+   become a document-level scroll area on mobile or desktop. */
+html, body {
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
+body.app-screen {
+  position:relative!important;
+  inset:auto!important;
+  height:100dvh!important;
+  max-height:100dvh!important;
+  touch-action:pan-x!important;
+}
+#app-shell {
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100dvh;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+body.app-screen #app-shell .site-header {
+  position:relative!important;
+  inset:auto!important;
+  flex:0 0 82px;
+  width:100%;
+}
+body.app-screen #app-shell main {
+  position:relative!important;
+  inset:auto!important;
+  flex:1 1 auto;
+  width:100%;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  overflow:hidden!important;
+  display:flex;
+  flex-direction:column;
+}
+body.app-screen #app-shell main > section:not([hidden]) {
+  flex:1 1 100%;
+  width:100%;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  overflow:hidden!important;
+}
+body.app-screen #app-shell main > #how:not([hidden]) {
+  flex:0 0 40%;
+  height:40%!important;
+}
+body.app-screen #app-shell main > .steps:not([hidden]) {
+  flex:0 0 60%;
+  height:60%!important;
+}
+body.app-screen #app-shell .footer {display:none!important}
+@media(max-width:760px) {
+  body.app-screen #app-shell .site-header {flex-basis:70px;height:70px!important}
+  body.app-screen #app-shell main > #how:not([hidden]) {flex-basis:42%;height:42%!important}
+  body.app-screen #app-shell main > .steps:not([hidden]) {flex-basis:58%;height:58%!important}
+}
