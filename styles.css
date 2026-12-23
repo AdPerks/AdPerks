@@ -57,3 +57,8 @@
 .dashboard-footer>span{font-size:9px;color:#89948a}
 .dashboard-footer .button{padding:10px 14px;font-size:10px}
 @media(max-width:760px){.dashboard-heading{flex-direction:column}.dashboard-stats{grid-template-columns:1fr 1fr}.dashboard-lower{grid-template-columns:1fr}.dashboard-footer{align-items:flex-start;flex-direction:column}}
+
+.dashboard-entry{padding:10px 0;border-top:1px solid #edf0eb}
+.dashboard-entry:first-child{border-top:0}
+.dashboard-entry strong{display:block;font-size:11px;color:#34583d;overflow-wrap:anywhere}
+.dashboard-entry .empty-state{margin:4px 0 0}
