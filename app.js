@@ -473,9 +473,18 @@ async function loadFundingOptions(knownUser = null) {
     ? campaigns.length + ' campaign(s) and ' + applications.length + ' sponsor application(s) available. Funding records remain pending until independently verified.'
     : 'No campaigns were returned for this administrator account. Check campaign access and database policies.', !campaigns.length);
 }
-async function loadSponsorFunding() {
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !isAdPerksAdmin(authData?.user)) {
+async function loadSponsorFunding(knownUser = null) {
+  let currentUser = knownUser;
+  if (!currentUser) {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError) {
+      console.error('Sponsor funding session check failed:', authError);
+      if (fundingList) addEmptyMessage(fundingList, 'Could not verify administrator session. Please sign in again.');
+      return;
+    }
+    currentUser = authData?.user;
+  }
+  if (!isAdPerksAdmin(currentUser)) {
     if (fundingList) addEmptyMessage(fundingList, 'Administrator access required.');
     return;
   }
@@ -800,7 +809,7 @@ function setSignedIn(user) {
       void loadSponsorApplications();
       void loadAdminCampaigns();
       void loadFundingOptions(user).catch(error => setFundingStatus('Funding options failed: ' + error.message, true));
-      void loadSponsorFunding();
+      void loadSponsorFunding(user);
     }
   } else {
     accountEmail.textContent = '';
