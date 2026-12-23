@@ -529,33 +529,33 @@ async function loadSponsorFunding(knownUser = null) {
     if (record.status === 'pending') {
       const actions = document.createElement('div');
       actions.className = 'application-actions';
-      const cancel = document.createElement('button');
-      cancel.type = 'button';
-      cancel.className = 'admin-action';
-      cancel.textContent = 'Cancel incorrect pending record';
-      cancel.addEventListener('click', async () => {
-        const accepted = window.confirm('Cancel this pending funding record? It will be marked failed for audit history and will NOT be added to campaign totals. Only use this for an incorrect or unusable pending entry. Continue?');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'admin-action';
+      remove.textContent = 'Delete pending record';
+      remove.addEventListener('click', async () => {
+        const accepted = window.confirm('Permanently delete this pending funding entry? This is allowed only for pending records and will not change campaign totals. Confirmed records cannot be deleted.');
         if (!accepted) return;
-        cancel.disabled = true;
+        remove.disabled = true;
         const { data: userData, error: userError } = await supabase.auth.getUser();
         if (userError || !isAdPerksAdmin(userData?.user)) {
           setFundingStatus('Access denied.', true);
-          cancel.disabled = false;
+          remove.disabled = false;
           return;
         }
-        const { data: updated, error } = await supabase.from('sponsor_funding')
-          .update({ status: 'failed' })
+        const { data: deleted, error } = await supabase.from('sponsor_funding')
+          .delete()
           .eq('id', record.id)
           .eq('status', 'pending')
           .select('id')
           .maybeSingle();
-        if (error || !updated) {
-          console.error('Pending funding cancellation failed:', error);
-          setFundingStatus('Could not cancel pending record: ' + (error?.message || 'Record may no longer be pending.'), true);
-          cancel.disabled = false;
+        if (error || !deleted) {
+          console.error('Pending funding deletion failed:', error);
+          setFundingStatus('Could not delete pending record: ' + (error?.message || 'Record may no longer be pending. Check that the pending-delete SQL policy has been applied.'), true);
+          remove.disabled = false;
           return;
         }
-        setFundingStatus('Pending record cancelled and retained as failed for audit history. No campaign totals were changed.');
+        setFundingStatus('Pending funding record permanently deleted. Campaign totals were not changed.');
         await loadSponsorFunding();
       });
       const confirm = document.createElement('button');
@@ -582,7 +582,7 @@ async function loadSponsorFunding(knownUser = null) {
         setFundingStatus('Funding confirmed. Campaign allocation was updated by the database.');
         await Promise.all([loadSponsorFunding(), loadAdminCampaigns()]);
       });
-      actions.append(cancel, confirm);
+      actions.append(remove, confirm);
       card.append(actions);
     }
     fragment.append(card);
