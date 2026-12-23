@@ -244,15 +244,13 @@ body{font-family:"DM Sans",Arial,sans-serif}
 }
 .app-view .pulse,
 .app-view .live-dot,
-.app-view .step-icon,
 .app-view .member,
 .app-view .platform,
-.app-view .ticker span,
 .platform-status i{
   background-color:var(--blue-royal);
-  color:var(--blue-royal);
   box-shadow:0 0 0 3px rgba(21,94,239,.14);
 }
+.app-view .step-icon,.app-view .ticker span{color:var(--blue-royal)}
 .app-view .dot.member{background:#A9C8FF}
 .app-view .dot.platform{background:var(--blue-royal)}
 .app-view .button-light,
