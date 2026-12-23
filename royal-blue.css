@@ -234,3 +234,88 @@ body{font-family:"DM Sans",Arial,sans-serif}
 .app-view .step,.app-view .safety-grid article{height:auto}
 .app-view .hero{overflow:visible}
 .app-view .hero-art{min-width:0}
+
+
+/* ROOT-CAUSE REPAIR — tablet/mobile hero grid and remaining green accents */
+:root{
+  --ap-green:var(--blue-royal);
+  --green:var(--blue-royal);
+  --lime:#A9C8FF;
+}
+.app-view .pulse,
+.app-view .live-dot,
+.app-view .step-icon,
+.app-view .member,
+.app-view .platform,
+.app-view .ticker span,
+.platform-status i{
+  background-color:var(--blue-royal);
+  color:var(--blue-royal);
+  box-shadow:0 0 0 3px rgba(21,94,239,.14);
+}
+.app-view .dot.member{background:#A9C8FF}
+.app-view .dot.platform{background:var(--blue-royal)}
+.app-view .button-light,
+.app-view a.button-light{
+  background:var(--blue-royal)!important;
+  color:#fff!important;
+  border-color:var(--blue-royal)!important;
+  box-shadow:0 7px 18px rgba(21,94,239,.2);
+}
+.app-view .button-light:hover{background:#0D4BC4!important}
+.app-view .hero{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);align-items:center}
+.app-view .hero-copy,.app-view .hero-art{min-width:0}
+.app-view .hero-copy{position:relative;z-index:2}
+.app-view .hero-art{position:relative;z-index:1}
+.app-view .hero h1{max-width:100%;overflow-wrap:normal;word-break:normal}
+.app-view .hero-text{max-width:48ch}
+.app-view .ticker{position:relative;z-index:0;clear:both}
+.app-view .ticker div{max-width:100%;overflow:hidden;text-overflow:clip}
+.app-view .hero-card{position:relative;z-index:2}
+.app-view .float-tag{z-index:3}
+.app-view .step{min-width:0}
+.app-view .steps{align-items:stretch}
+.app-view .steps .step{display:block}
+.app-view .step h3,.app-view .step p{overflow-wrap:anywhere}
+.app-view .dashboard-box-head{display:flex;justify-content:space-between;gap:10px}
+.app-view .dashboard-box-head>*{min-width:0}
+.app-view .dashboard-box-head span{text-align:right}
+.app-view .dashboard-footer{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.app-view .dashboard-footer>span{min-width:0}
+.app-view .dashboard-footer .button{flex:0 0 auto}
+.app-view .updates-inner{min-width:0}
+.app-view .updates .button{max-width:100%;white-space:normal}
+.app-view .app-view,.app-view section,.app-view article{box-sizing:border-box}
+.app-view input,.app-view textarea,.app-view select,.app-view button{max-width:100%;box-sizing:border-box}
+.app-view .sponsor-form-grid>label,.app-view .campaign-form-grid>label{min-width:0}
+.app-view .sponsor-form-grid input,.app-view .sponsor-form-grid textarea,
+.app-view .campaign-form-grid input,.app-view .campaign-form-grid textarea,
+.app-view .campaign-form-grid select{width:100%;min-width:0}
+@media(max-width:900px){
+  .app-view .hero{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:26px;padding-bottom:22px}
+  .app-view .hero-copy{width:100%;max-width:720px}
+  .app-view .hero-art{width:100%;height:clamp(230px,42vw,310px);margin:0 auto}
+  .app-view .hero-card{width:min(310px,78%);max-width:100%}
+  .app-view .orbit{max-width:90vw;max-height:90vw}
+  .app-view .ticker{margin-top:0}
+}
+@media(max-width:680px){
+  .app-view .hero{grid-template-columns:minmax(0,1fr);gap:12px}
+  .app-view .hero h1{font-size:clamp(38px,9vw,52px);line-height:1.08;letter-spacing:-1.7px}
+  .app-view .hero-text{max-width:58ch;font-size:15px}
+  .app-view .hero-art{height:250px;margin-top:2px}
+  .app-view .hero-card{width:min(290px,76%);padding:16px}
+  .app-view .donut{width:132px;height:132px;margin:18px auto}
+  .app-view .donut:before{width:96px;height:96px}
+  .app-view .float-tag{max-width:38%;white-space:normal}
+  .app-view .dashboard-footer{align-items:stretch;flex-direction:column}
+  .app-view .dashboard-footer .button{width:100%}
+  .app-view .updates .button{width:100%}
+}
+@media(max-width:390px){
+  .app-view .section{padding-left:15px;padding-right:15px}
+  .app-view .hero h1{font-size:38px}
+  .app-view .hero-art{height:225px}
+  .app-view .hero-card{width:min(270px,78%)}
+  .app-view .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
