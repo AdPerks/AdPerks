@@ -14,6 +14,37 @@ menuButton?.addEventListener('click', () => {
   menuButton.setAttribute('aria-expanded', String(isOpen));
 });
 
+
+// App-style section navigation: show one main screen at a time instead of a long page.
+const mainContent = document.querySelector('main');
+const routeAliases = {
+  '#sponsor-application': '#sponsors',
+  '#admin-dashboard': '#account'
+};
+function renderAppRoute() {
+  if (!mainContent) return;
+  const requestedHash = window.location.hash || '#home';
+  const routeHash = routeAliases[requestedHash] || requestedHash;
+  const routeSection = mainContent.querySelector(routeHash);
+  const selectedSection = routeSection?.parentElement === mainContent
+    ? routeSection
+    : mainContent.querySelector('#home');
+  [...mainContent.children].forEach((section) => {
+    const isSelected = section === selectedSection;
+    const isHowSteps = routeHash === '#how' && section.classList.contains('steps');
+    section.hidden = !(isSelected || isHowSteps);
+  });
+  navigation?.querySelectorAll('a[href^="#"]').forEach((link) => {
+    const target = routeAliases[link.getAttribute('href')] || link.getAttribute('href');
+    link.classList.toggle('is-active', target === routeHash);
+  });
+  navigation?.classList.remove('open');
+  menuButton?.setAttribute('aria-expanded', 'false');
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', renderAppRoute);
+renderAppRoute();
+
 navigation?.querySelectorAll('a').forEach((link) => {
   link.addEventListener('click', () => {
     navigation.classList.remove('open');
