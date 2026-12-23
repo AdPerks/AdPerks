@@ -420,3 +420,17 @@ a{color:inherit}
  .topbar-eyebrow{font-size:21px!important}
  .topbar-heading h1{font-size:10px!important}
 }
+
+
+/* Sponsor funding controls: inherit the existing admin form system. */
+#sponsor-funding-panel { margin-top: 28px; }
+#sponsor-funding-form { display: grid; gap: 14px; }
+#sponsor-funding-form select,
+#sponsor-funding-form input {
+  width: 100%; min-width: 0; box-sizing: border-box;
+}
+#sponsor-funding-form .campaign-form-note { line-height: 1.6; }
+#sponsor-funding-list { display: grid; gap: 12px; margin-top: 18px; }
+#sponsor-funding-list .sponsor-application-card { min-width: 0; overflow-wrap: anywhere; }
+#sponsor-funding-list .application-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+#sponsor-funding-list button { max-width: 100%; white-space: normal; }
