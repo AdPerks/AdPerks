@@ -6,23 +6,63 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
 });
 
-const menuButton = document.querySelector('.menu-toggle');
-const navigation = document.querySelector('.nav');
+const appViews = [...document.querySelectorAll('.app-view')];
+const appNavLinks = [...document.querySelectorAll('[data-app-view]')];
+const pageTitle = document.querySelector('#app-page-title');
+const legacyViewMap = {
+  home: 'overview', how: 'overview',
+  sponsors: 'sponsors', 'sponsor-application': 'sponsors',
+  allocation: 'transparency', safety: 'transparency',
+  account: 'account', 'admin-dashboard': 'account', updates: 'account'
+};
 
-menuButton?.addEventListener('click', () => {
-  const isOpen = navigation.classList.toggle('open');
-  menuButton.setAttribute('aria-expanded', String(isOpen));
-});
-
-
-// Restore the original long-page navigation with natural browser scrolling.
-const mainContent = document.querySelector('main');
-navigation?.querySelectorAll('a[href^="#"]').forEach((link) => {
-  link.addEventListener('click', () => {
-    navigation?.classList.remove('open');
-    menuButton?.setAttribute('aria-expanded', 'false');
+function showAppView(viewName, updateAddress = true) {
+  const view = document.querySelector('#view-' + viewName);
+  if (!view) return;
+  appViews.forEach((panel) => {
+    const active = panel === view;
+    panel.hidden = !active;
+    panel.classList.toggle('is-active', active);
+    if (active) panel.scrollTop = 0;
   });
+  appNavLinks.forEach((link) => {
+    const active = link.dataset.appView === viewName;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  if (pageTitle) pageTitle.textContent = view.dataset.viewTitle || 'AdPerks';
+  if (updateAddress && window.location.hash !== '#view-' + viewName) {
+    window.history.pushState({ appView: viewName }, '', '#view-' + viewName);
+  }
+}
+
+function resolveAppView(hash) {
+  const key = String(hash || '').replace(/^#/, '');
+  if (key.startsWith('view-')) return key.slice(5);
+  return legacyViewMap[key] || 'overview';
+}
+
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+  const explicitView = link.dataset.appView;
+  const hash = link.getAttribute('href');
+  const viewName = explicitView || resolveAppView(hash);
+  if (!document.querySelector('#view-' + viewName)) return;
+  event.preventDefault();
+  showAppView(viewName);
+  const anchorId = hash.replace(/^#/, '');
+  if (!explicitView && !anchorId.startsWith('view-')) {
+    const target = document.getElementById(anchorId);
+    if (target && target.closest('.app-view')?.id === 'view-' + viewName) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
 });
+
+window.addEventListener('popstate', () => showAppView(resolveAppView(window.location.hash), false));
+showAppView(resolveAppView(window.location.hash), false);
 
 const authForm = document.querySelector('#auth-form');
 const authStatus = document.querySelector('#auth-status');
