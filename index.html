@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#10251d">
   <meta name="description" content="AdPerks — a transparent sponsor-funded advertising platform concept.">
   <title>AdPerks — Share attention. Share value.</title>
-  <link rel="stylesheet" href="styles.css?v=adperks4">
-  <script type="module" src="app.js?v=adperks4"></script>
+  <link rel="stylesheet" href="styles.css?v=adperks5">
+  <script type="module" src="app.js?v=adperks5"></script>
 </head>
 <body>
   <header class="site-header">
@@ -79,6 +79,24 @@
         </div>
       </div>
       <p class="sponsor-disclaimer">AdPerks is not currently accepting payments or running paid campaigns. Sponsor onboarding, campaign verification, and payouts are still under development. No member reward is promised before a funded campaign's terms are approved.</p>
+
+      <div class="sponsor-form-wrap" id="sponsor-application">
+        <div class="sponsor-form-copy"><span class="sponsor-label">SPONSOR APPLICATION</span><h3>Interested in partnering with AdPerks?</h3><p>Share your organization and campaign idea. Our team can review the proposal and contact you. Sending this form does not guarantee approval and does not collect payment.</p></div>
+        <form id="sponsor-form" class="sponsor-form">
+          <div class="sponsor-form-grid">
+            <label>Business or organization name<input name="business_name" required maxlength="120" autocomplete="organization" placeholder="Your organization"></label>
+            <label>Contact person<input name="contact_name" required maxlength="100" autocomplete="name" placeholder="Full name"></label>
+            <label>Email address<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label>
+            <label>Website <span>(optional)</span><input name="website" type="url" maxlength="300" placeholder="https://example.com"></label>
+            <label class="sponsor-full">Campaign goal<input name="campaign_goal" required maxlength="160" placeholder="e.g. Introduce a new product or community program"></label>
+            <label class="sponsor-full">Campaign description<textarea name="campaign_description" required minlength="20" maxlength="2000" rows="4" placeholder="Describe your campaign, audience, content, and proposed dates."></textarea></label>
+            <label>Proposed budget in PHP <span>(optional)</span><input name="proposed_budget" type="number" min="0" max="100000000" step="0.01" placeholder="e.g. 5000"></label>
+          </div>
+          <label class="sponsor-consent"><input name="consent" type="checkbox" required><span>I agree that AdPerks may use these details to review this proposal and contact me about it.</span></label>
+          <button class="button button-primary" id="sponsor-submit" type="submit">Submit sponsor application</button>
+          <p id="sponsor-form-status" class="sponsor-form-status" role="status" aria-live="polite">Applications are stored privately for review. Do not include passwords or sensitive personal information.</p>
+        </form>
+      </div>
     </section>
 
     <section class="allocation-section" id="allocation">
