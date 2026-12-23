@@ -195,3 +195,42 @@ body{font-family:"DM Sans",Arial,sans-serif}
   .app-view .dashboard-stats{grid-template-columns:1fr 1fr}
   .app-view .float-tag{max-width:42%}
 }
+
+/* Final sweep for legacy green accents in secondary and admin states. */
+.app-view .resend-actions .button,.app-view .admin-action,.app-view .auth-switch{
+  color:var(--blue-royal);background:#fff;border-color:var(--blue-border)
+}
+.app-view .resend-actions .button:hover,.app-view .admin-action:hover{background:var(--blue-light);border-color:#A9C8FF}
+.app-view .admin-dashboard,.app-view .campaign-admin-panel,.app-view .campaign-admin-form{
+  background:var(--blue-light);border-color:var(--blue-border)
+}
+.app-view .admin-status{background:var(--blue-light);color:var(--ap-muted);border:1px solid var(--blue-border)}
+.app-view .admin-status.is-error{background:#FFF3F2;color:#A33C35;border-color:#F0D0CD}
+.app-view .application-status{background:var(--blue-light);color:var(--blue-royal);border:1px solid var(--blue-border)}
+.app-view .sponsor-form-status{color:var(--ap-muted)}
+.app-view .sponsor-form-status.is-error{color:#A33C35}
+.app-view .dashboard-entry strong,.app-view .sponsor-application-card .application-contact{color:var(--blue-navy)}
+.app-view .dashboard-footer,.app-view .dashboard-entry,.app-view .card-foot{border-color:var(--blue-border)}
+.app-view .auth-status.is-error{background:#FFF3F2;color:#A33C35;border-color:#F0D0CD}
+.app-view .sponsor-consent input{accent-color:var(--blue-royal)}
+.app-view .step-number,.app-view .sponsor-callout li:before,.app-view .safety-grid article>span{color:var(--blue-royal)}
+.app-view .sponsor-callout li,.app-view .safety-grid article{border-color:var(--blue-border)}
+.app-view .account-panel input:focus,.app-view .sponsor-form input:focus,.app-view .sponsor-form textarea:focus{outline:3px solid #A9C8FF;border-color:var(--blue-royal)}
+.app-view .dashboard-heading h3,.app-view .admin-heading h3,.app-view .sponsor-form-copy h3,
+.app-view .sponsor-application-heading h4{color:var(--blue-navy)}
+.app-view .small-note,.app-view .sponsor-disclaimer,.app-view .campaign-form-note{color:var(--ap-muted)}
+.app-view .hero-card .card-foot{border-top-color:var(--blue-border)}
+.app-view .hero-card .card-top,.app-view .hero-card .legend,.app-view .hero-card .card-foot{color:var(--ap-muted)}
+.app-view .hero-card .legend b{color:var(--blue-navy)}
+.app-view .button-primary span{color:#DCE9FF}
+.app-view .dashboard-notice{border-left:3px solid var(--blue-royal)}
+.app-view .app-nav a,.app-view .mobile-nav a{white-space:normal}
+.app-view .dashboard-box-head{align-items:flex-start;flex-wrap:wrap}
+.app-view .dashboard-box-head h4,.app-view .dashboard-box-head span{overflow-wrap:anywhere}
+.app-view .sponsor-application-heading{align-items:flex-start;flex-wrap:wrap}
+.app-view .sponsor-application-heading h4{overflow-wrap:anywhere}
+.app-view .account-panel,.app-view .sponsor-form-wrap,.app-view .campaign-admin-form,
+.app-view .dashboard-box,.app-view .sponsor-callout{min-height:0;height:auto}
+.app-view .step,.app-view .safety-grid article{height:auto}
+.app-view .hero{overflow:visible}
+.app-view .hero-art{min-width:0}
