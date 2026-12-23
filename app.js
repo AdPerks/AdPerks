@@ -15,54 +15,14 @@ menuButton?.addEventListener('click', () => {
 });
 
 
-// App-style section navigation: show one main screen at a time instead of a long page.
+// Restore the original long-page navigation with natural browser scrolling.
 const mainContent = document.querySelector('main');
-const routeAliases = {
-  '#sponsor-application': '#sponsors',
-  '#admin-dashboard': '#account'
-};
-function renderAppRoute() {
-  if (!mainContent) return;
-  const requestedHash = window.location.hash || '#home';
-  document.body.classList.add('app-screen');
-  document.body.classList.toggle('account-screen', requestedHash === '#account');
-  document.body.classList.toggle('admin-screen', requestedHash === '#admin-dashboard');
-  document.body.classList.toggle('sponsor-application-screen', requestedHash === '#sponsor-application');
-  const routeHash = routeAliases[requestedHash] || requestedHash;
-  const routeSection = mainContent.querySelector(routeHash);
-  const selectedSection = routeSection?.parentElement === mainContent
-    ? routeSection
-    : mainContent.querySelector('#home');
-  [...mainContent.children].forEach((section) => {
-    const isSelected = section === selectedSection;
-    const isHowSteps = routeHash === '#how' && section.classList.contains('steps');
-    section.hidden = !(isSelected || isHowSteps);
+navigation?.querySelectorAll('a[href^="#"]').forEach((link) => {
+  link.addEventListener('click', () => {
+    navigation?.classList.remove('open');
+    menuButton?.setAttribute('aria-expanded', 'false');
   });
-  navigation?.querySelectorAll('a[href^="#"]').forEach((link) => {
-    const target = routeAliases[link.getAttribute('href')] || link.getAttribute('href');
-    link.classList.toggle('is-active', target === routeHash);
-  });
-  navigation?.classList.remove('open');
-  menuButton?.setAttribute('aria-expanded', 'false');
-  window.scrollTo(0, 0);
-}
-window.addEventListener('hashchange', renderAppRoute);
-window.addEventListener('popstate', renderAppRoute);
-
-// Intercept every internal link so the browser never performs its default
-// long-page anchor scroll. Update the route and swap the visible screen instead.
-document.addEventListener('click', (event) => {
-  const link = event.target.closest('a[href^="#"]');
-  if (!link) return;
-  const hash = link.getAttribute('href');
-  if (!hash || hash === '#') return;
-  event.preventDefault();
-  if (window.location.hash !== hash) {
-    window.history.pushState({}, '', hash);
-  }
-  renderAppRoute();
 });
-renderAppRoute();
 
 const authForm = document.querySelector('#auth-form');
 const authStatus = document.querySelector('#auth-status');
