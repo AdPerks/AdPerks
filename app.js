@@ -341,6 +341,176 @@ async function updateSponsorStatus(id, status, button) {
 
 refreshSponsorsButton?.addEventListener('click', () => void loadSponsorApplications());
 
+const campaignAdminForm = document.querySelector('#campaign-admin-form');
+const campaignAdminList = document.querySelector('#admin-campaign-list');
+const campaignFormStatus = document.querySelector('#campaign-form-status');
+const campaignSaveButton = document.querySelector('#campaign-save');
+const campaignCancelEdit = document.querySelector('#campaign-cancel-edit');
+const refreshCampaignsButton = document.querySelector('#refresh-campaigns');
+
+function setCampaignFormStatus(message, isError = false) {
+  if (!campaignFormStatus) return;
+  campaignFormStatus.textContent = message;
+  campaignFormStatus.classList.toggle('is-error', isError);
+}
+
+function resetCampaignForm() {
+  campaignAdminForm?.reset();
+  const id = document.querySelector('#campaign-id');
+  if (id) id.value = '';
+  const budget = document.querySelector('#campaign-budget');
+  const memberPool = document.querySelector('#campaign-member-pool');
+  const platformPool = document.querySelector('#campaign-platform-pool');
+  const status = document.querySelector('#campaign-status');
+  if (budget) budget.value = '0';
+  if (memberPool) memberPool.value = '0';
+  if (platformPool) platformPool.value = '0';
+  if (status) status.value = 'draft';
+  if (campaignSaveButton) campaignSaveButton.textContent = 'Save campaign';
+  if (campaignCancelEdit) campaignCancelEdit.hidden = true;
+  setCampaignFormStatus('Campaign management is available to administrators only.');
+}
+
+function editCampaign(campaign) {
+  document.querySelector('#campaign-id').value = campaign.id;
+  document.querySelector('#campaign-title').value = campaign.title || '';
+  document.querySelector('#campaign-description').value = campaign.description || '';
+  document.querySelector('#campaign-budget').value = campaign.sponsor_budget ?? 0;
+  document.querySelector('#campaign-member-pool').value = campaign.member_pool ?? 0;
+  document.querySelector('#campaign-platform-pool').value = campaign.platform_pool ?? 0;
+  document.querySelector('#campaign-status').value = campaign.status || 'draft';
+  document.querySelector('#campaign-starts').value = campaign.starts_at ? new Date(campaign.starts_at).toISOString().slice(0,16) : '';
+  document.querySelector('#campaign-ends').value = campaign.ends_at ? new Date(campaign.ends_at).toISOString().slice(0,16) : '';
+  if (campaignSaveButton) campaignSaveButton.textContent = 'Update campaign';
+  if (campaignCancelEdit) campaignCancelEdit.hidden = false;
+  setCampaignFormStatus('Editing: ' + campaign.title);
+  campaignAdminForm?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function loadAdminCampaigns() {
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !isAdPerksAdmin(authData?.user)) {
+    if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Administrator access required.');
+    return;
+  }
+  if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Loading campaigns…');
+  const { data, error } = await supabase.from('campaigns')
+    .select('id,title,description,status,sponsor_budget,member_pool,platform_pool,currency,starts_at,ends_at,created_at')
+    .order('created_at', { ascending: false }).limit(100);
+  if (error) {
+    console.error('Admin campaign load failed:', error);
+    if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Could not load campaigns: ' + error.message);
+    return;
+  }
+  if (!data?.length) {
+    if (campaignAdminList) addEmptyMessage(campaignAdminList, 'No campaigns yet. Use the form above to create the first draft.');
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  data.forEach((campaign) => {
+    const card = document.createElement('article');
+    card.className = 'sponsor-application-card';
+    const heading = document.createElement('div');
+    heading.className = 'sponsor-application-heading';
+    const title = document.createElement('h4');
+    title.textContent = campaign.title;
+    const status = document.createElement('span');
+    status.className = 'application-status';
+    status.textContent = campaign.status;
+    heading.append(title, status);
+    const description = document.createElement('p');
+    description.textContent = campaign.description || 'No description provided.';
+    const budget = document.createElement('p');
+    budget.className = 'application-meta';
+    budget.textContent = 'Budget: ' + formatPeso(campaign.sponsor_budget) + ' · Member pool: ' + formatPeso(campaign.member_pool) + ' · Platform pool: ' + formatPeso(campaign.platform_pool);
+    const dates = document.createElement('p');
+    dates.className = 'application-meta';
+    dates.textContent = 'Start: ' + (campaign.starts_at ? new Date(campaign.starts_at).toLocaleString('en-PH') : 'Not set') + ' · End: ' + (campaign.ends_at ? new Date(campaign.ends_at).toLocaleString('en-PH') : 'Not set');
+    const actions = document.createElement('div');
+    actions.className = 'application-actions';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'admin-action';
+    edit.textContent = 'Edit campaign';
+    edit.addEventListener('click', () => editCampaign(campaign));
+    actions.append(edit);
+    card.append(heading, description, budget, dates, actions);
+    fragment.append(card);
+  });
+  campaignAdminList?.replaceChildren(fragment);
+}
+
+campaignAdminForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !isAdPerksAdmin(authData?.user)) {
+    setCampaignFormStatus('Access denied. Admin role required.', true);
+    return;
+  }
+  const number = (selector) => Number(document.querySelector(selector)?.value || 0);
+  const sponsorBudget = number('#campaign-budget');
+  const memberPool = number('#campaign-member-pool');
+  const platformPool = number('#campaign-platform-pool');
+  if (![sponsorBudget, memberPool, platformPool].every(Number.isFinite) ||
+      sponsorBudget < 0 || memberPool < 0 || platformPool < 0 ||
+      memberPool + platformPool > sponsorBudget) {
+    setCampaignFormStatus('Check the amounts. Member pool plus platform pool must not exceed sponsor budget.', true);
+    return;
+  }
+  const title = document.querySelector('#campaign-title').value.trim();
+  if (!title) {
+    setCampaignFormStatus('Enter a campaign title.', true);
+    return;
+  }
+  const startsText = document.querySelector('#campaign-starts').value;
+  const endsText = document.querySelector('#campaign-ends').value;
+  const startsAt = startsText ? new Date(startsText).toISOString() : null;
+  const endsAt = endsText ? new Date(endsText).toISOString() : null;
+  if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
+    setCampaignFormStatus('End date must be later than start date.', true);
+    return;
+  }
+  const payload = {
+    title,
+    description: document.querySelector('#campaign-description').value.trim() || null,
+    sponsor_budget: sponsorBudget,
+    member_pool: memberPool,
+    platform_pool: platformPool,
+    status: document.querySelector('#campaign-status').value,
+    starts_at: startsAt,
+    ends_at: endsAt,
+    currency: 'PHP'
+  };
+  const campaignId = document.querySelector('#campaign-id').value;
+  if (campaignSaveButton) {
+    campaignSaveButton.disabled = true;
+    campaignSaveButton.textContent = campaignId ? 'Updating…' : 'Saving…';
+  }
+  setCampaignFormStatus('Saving campaign…');
+  try {
+    const query = campaignId
+      ? supabase.from('campaigns').update(payload).eq('id', campaignId)
+      : supabase.from('campaigns').insert(payload);
+    const { error } = await query;
+    if (error) throw error;
+    resetCampaignForm();
+    setCampaignFormStatus(campaignId ? 'Campaign updated successfully.' : 'Campaign created successfully.');
+    await loadAdminCampaigns();
+    if (signedInMember) void loadMemberDashboard(signedInMember);
+  } catch (error) {
+    console.error('Campaign save failed:', error);
+    setCampaignFormStatus(error.message || 'Could not save campaign.', true);
+  } finally {
+    if (campaignSaveButton) {
+      campaignSaveButton.disabled = false;
+      campaignSaveButton.textContent = document.querySelector('#campaign-id')?.value ? 'Update campaign' : 'Save campaign';
+    }
+  }
+});
+campaignCancelEdit?.addEventListener('click', resetCampaignForm);
+refreshCampaignsButton?.addEventListener('click', () => void loadAdminCampaigns());
+
+
 function setSignedIn(user) {
   if (!authForm || !accountView) return;
   const signedIn = Boolean(user);
