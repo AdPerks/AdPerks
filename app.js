@@ -429,9 +429,14 @@ function setFundingStatus(message, isError = false) {
   fundingStatus.classList.toggle('is-error', isError);
 }
 
-async function loadFundingOptions() {
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !isAdPerksAdmin(authData?.user)) {
+async function loadFundingOptions(knownUser = null) {
+  let currentUser = knownUser;
+  if (!currentUser) {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError) throw new Error('Could not verify administrator session: ' + authError.message);
+    currentUser = authData?.user;
+  }
+  if (!isAdPerksAdmin(currentUser)) {
     setFundingStatus('Access denied. Sign in with an authorized administrator account.', true);
     if (fundingCampaignSelect) fundingCampaignSelect.replaceChildren(new Option('Administrator access required', ''));
     return;
@@ -789,7 +794,7 @@ function setSignedIn(user) {
     if (isAdPerksAdmin(user)) {
       void loadSponsorApplications();
       void loadAdminCampaigns();
-      void loadFundingOptions().catch(error => setFundingStatus(error.message, true));
+      void loadFundingOptions(user).catch(error => setFundingStatus('Funding options failed: ' + error.message, true));
       void loadSponsorFunding();
     }
   } else {
