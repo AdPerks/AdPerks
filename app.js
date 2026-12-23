@@ -158,8 +158,36 @@ async function loadMemberDashboard(user) {
   if (campaignCountLabel) campaignCountLabel.textContent = campaigns.length + (campaigns.length === 1 ? ' available' : ' available');
 
   const participationResult = await supabase.from('campaign_participants')
-    .select('campaign_id').eq('user_id', user.id);
+    .select('campaign_id,joined_at').eq('user_id', user.id)
+    .order('joined_at', { ascending: false });
   const joinedCampaignIds = new Set((participationResult.data || []).map(row => row.campaign_id));
+  const myCampaignList = document.querySelector('#my-campaign-list');
+  if (participationResult.error) {
+    addEmptyMessage(myCampaignList, 'Could not load your joined campaigns: ' + participationResult.error.message);
+  } else {
+    const joinedCampaigns = campaigns.filter(campaign => joinedCampaignIds.has(campaign.id));
+    if (!joinedCampaigns.length) {
+      addEmptyMessage(myCampaignList, 'You have not joined any active campaigns yet.');
+    } else {
+      const myFragment = document.createDocumentFragment();
+      joinedCampaigns.forEach(campaign => {
+        const card = document.createElement('article');
+        card.className = 'dashboard-entry';
+        const heading = document.createElement('strong');
+        heading.textContent = campaign.title;
+        const detail = document.createElement('p');
+        detail.className = 'empty-state';
+        detail.textContent = campaign.description || 'You are participating in this campaign.';
+        const joined = document.createElement('p');
+        joined.className = 'application-meta';
+        const record = participationResult.data.find(row => row.campaign_id === campaign.id);
+        joined.textContent = 'Joined: ' + (record?.joined_at ? new Date(record.joined_at).toLocaleString('en-PH') : 'Recorded');
+        card.append(heading, detail, joined);
+        myFragment.append(card);
+      });
+      myCampaignList.replaceChildren(myFragment);
+    }
+  }
 
   if (campaignList) {
     if (!campaigns.length) {
