@@ -117,3 +117,10 @@
 .admin-action{border:1px solid #dce6da;border-radius:6px;background:#f7faf5;color:#315c3d;padding:8px 10px;font:700 10px 'DM Sans',sans-serif;cursor:pointer}
 .admin-action:disabled{opacity:.5;cursor:wait}
 @media(max-width:760px){.admin-dashboard{padding:16px}.admin-heading{flex-direction:column}.admin-heading .button{width:100%;justify-content:center}.sponsor-application-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* App-style navigation: each primary destination opens as its own screen. */
+main>[hidden]{display:none!important}
+.nav a.is-active{color:#1e4937;font-weight:800;position:relative}
+.nav a.is-active:not(.nav-cta)::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:2px;background:#8db56d;border-radius:2px}
+@media(max-width:760px){.nav a.is-active:not(.nav-cta)::after{display:none}.nav a.is-active{background:#eaf1e5;padding:9px 10px;border-radius:6px}}
