@@ -124,3 +124,16 @@ main>[hidden]{display:none!important}
 .nav a.is-active{color:#1e4937;font-weight:800;position:relative}
 .nav a.is-active:not(.nav-cta)::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:2px;background:#8db56d;border-radius:2px}
 @media(max-width:760px){.nav a.is-active:not(.nav-cta)::after{display:none}.nav a.is-active{background:#eaf1e5;padding:9px 10px;border-radius:6px}}
+
+/* Admin campaign management */
+.campaign-admin-panel{margin-top:28px;padding:20px;background:#f4f7f1;border:1px solid #dce6d8;border-radius:10px}
+.campaign-admin-form{display:grid;gap:12px;margin:16px 0 20px;padding:16px;background:#fff;border:1px solid #e2e9df;border-radius:8px}
+.campaign-admin-form label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#425448}
+.campaign-admin-form input,.campaign-admin-form textarea,.campaign-admin-form select{width:100%;padding:11px 12px;border:1px solid #d7e1d3;border-radius:7px;background:#fbfcfa;color:#15261f;font:13px 'DM Sans',sans-serif}
+.campaign-admin-form textarea{resize:vertical}
+.campaign-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.campaign-form-note{font-size:10px;line-height:1.6;color:#718075;margin:0}
+.campaign-admin-form .admin-status{margin:0}
+.campaign-admin-form .button{border:0;cursor:pointer}
+.campaign-admin-form .button:disabled{opacity:.6;cursor:wait}
+@media(max-width:760px){.campaign-admin-panel{padding:14px}.campaign-admin-form{padding:12px}.campaign-form-grid{grid-template-columns:1fr}}
