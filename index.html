@@ -10,23 +10,24 @@
   <script type="module" src="app.js?v=adperks18"></script>
 </head>
 <body>
-  <div id="app-shell">
-  <header class="site-header">
-    <a class="brand" href="#home" aria-label="AdPerks home"><span class="brand-mark">P</span> AdPerks</a>
-    <button class="menu-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
-    <nav id="primary-nav" class="nav">
-      <a href="#how">How it works</a>
-      <a href="#sponsors">For sponsors</a>
-      <a href="#allocation">Revenue split</a>
-      <a href="#safety">Trust & safety</a>
-      <a href="#account">Member access</a>
-      <a href="#admin-dashboard" id="admin-nav-link" hidden>Admin</a>
-      <a class="nav-cta" href="#account">Sign in</a>
-    </nav>
-  </header>
+  <div id="app-shell" class="app-shell">
+  <aside class="app-sidebar" aria-label="Main navigation">
+  <a class="brand" href="#view-overview" data-app-view="overview" aria-label="AdPerks overview"><span class="brand-mark">A</span><span>AdPerks</span></a>
+  <div class="sidebar-caption">WORKSPACE</div>
+  <nav id="primary-nav" class="nav app-nav">
+    <a href="#view-overview" data-app-view="overview" class="active"><span class="nav-icon">⌂</span><span>Overview</span></a>
+    <a href="#view-sponsors" data-app-view="sponsors"><span class="nav-icon">▣</span><span>Sponsor hub</span></a>
+    <a href="#view-transparency" data-app-view="transparency"><span class="nav-icon">◈</span><span>Transparency</span></a>
+    <a href="#view-account" data-app-view="account"><span class="nav-icon">◉</span><span>My account</span></a>
+    <a href="#view-account" data-app-view="account" id="admin-nav-link" hidden><span class="nav-icon">⌘</span><span>Admin console</span></a>
+  </nav>
+  <div class="sidebar-bottom"><div class="sidebar-trust"><span class="trust-mark">✓</span><div><strong>Built on transparency</strong><small>Clear terms. Clear records.</small></div></div><span class="sidebar-version">ADPERKS · EARLY ACCESS</span></div>
+</aside>
+<div class="app-main-shell">
+  <header class="app-topbar"><div class="topbar-heading"><span class="topbar-eyebrow">ADPERKS PLATFORM</span><h1 id="app-page-title">Overview</h1></div><div class="topbar-actions"><span class="platform-status"><i></i> Platform preview</span><a class="topbar-account" href="#view-account" data-app-view="account"><span class="account-avatar">A</span><span>Account</span></a></div></header>
 
   <main>
-    <section class="hero section" id="home">
+  <div class="app-view is-active" id="view-overview" data-view-title="Overview"><section class="hero section" id="home">
       <div class="hero-copy">
         <p class="eyebrow"><span class="pulse"></span> A new way to value attention</p>
         <h1>Share attention.<br><em>Share value.</em></h1>
@@ -60,10 +61,8 @@
       <article class="step"><span class="step-number">01</span><div class="step-icon">↗</div><h3>Sponsors fund campaigns</h3><p>A sponsor submits a campaign and agrees to its budget, creative, audience, and measurement terms.</p></article>
       <article class="step"><span class="step-number">02</span><div class="step-icon">◉</div><h3>Eligible views are checked</h3><p>Campaign activity must be measured using disclosed rules and safeguards against invalid or automated traffic.</p></article>
       <article class="step"><span class="step-number">03</span><div class="step-icon">⌁</div><h3>Allocation is recorded</h3><p>Campaign accounting shows the proposed member and platform portions, subject to final terms and actual collections.</p></article>
-    </section>
-
-
-    <section class="section sponsor-section" id="sponsors">
+    </section></div>
+  <div class="app-view" id="view-sponsors" data-view-title="Sponsor hub" hidden><section class="section sponsor-section" id="sponsors">
       <div class="section-kicker">02 / SPONSOR PARTNERSHIPS</div>
       <div class="sponsor-intro">
         <div>
@@ -99,9 +98,8 @@
           <p id="sponsor-form-status" class="sponsor-form-status" role="status" aria-live="polite">Applications are stored privately for review. Do not include passwords or sensitive personal information.</p>
         </form>
       </div>
-    </section>
-
-    <section class="allocation-section" id="allocation">
+    </section></div>
+  <div class="app-view" id="view-transparency" data-view-title="Transparency" hidden><section class="allocation-section" id="allocation">
       <div class="section allocation-inner">
         <div><div class="section-kicker light">02 / PROPOSED ALLOCATION</div><h2>One campaign.<br><em>Two clear portions.</em></h2><p class="allocation-copy">The initial concept allocates 15% of collected sponsor campaign revenue to eligible member rewards and 85% to platform operations and ownership.</p><p class="small-note light-note">This is a proposed accounting split, not a guaranteed return or promise of income. Final fees, eligibility, and payout terms have not been established.</p><div class="example"><span>How rewards are calculated per eligible view</span><p>Every eligible, verified view earns the same per-view reward rate stated in that campaign's terms. A member's total reward is the per-view rate multiplied by that member's eligible verified views.</p><p><strong>Per-view reward = campaign member reward allocation ÷ total eligible verified views covered by the campaign.</strong></p><p>Example: if a sponsor actually pays ₱1,000, the proposed 15% member allocation is ₱150. If the campaign has 30 eligible verified views, the illustrative rate is ₱5 per eligible view. The actual rate must be disclosed before participation and may depend on the campaign budget, collected funds, fees, refunds, and final terms. Rewards are not guaranteed.</p></div></div>
         <div class="split-panel">
@@ -119,10 +117,8 @@
         <article><span>02</span><h3>Respect ad policies</h3><p>Incentivized views will only be used where the advertising provider expressly permits them. Third-party ad-network rules come first.</p></article>
         <article><span>03</span><h3>Clear records</h3><p>Any future campaign dashboard should distinguish sponsor funds received, eligible activity, fees, and amounts allocated.</p></article>
       </div>
-    </section>
-
-
-    <section class="section account-section" id="account">
+    </section></div>
+  <div class="app-view" id="view-account" data-view-title="My account" hidden><section class="section account-section" id="account">
       <div class="section-kicker">06 / MEMBER ACCESS</div>
       <div class="account-layout">
         <div class="account-copy"><h2>Start with an account.</h2><p>Create an AdPerks account or sign in to view your account status. Email confirmation may be required. This early-stage account does not activate ad viewing, earnings, or payouts.</p><p class="small-note">Use an email address you control. Do not share your password or verification links.</p></div>
@@ -189,10 +185,16 @@
           </div>
         </div>
       </div>
-    </section>
-    <section class="updates" id="updates"><div class="section updates-inner"><div><div class="section-kicker light">04 / FOLLOW THE BUILD</div><h2>AdPerks is taking shape.</h2><p>We’re building the foundation first: a clear model, responsible campaign rules, and reliable accounting before any real campaign or payout is enabled.</p></div><a class="button button-light" href="https://github.com/AdPerks/AdPerks" target="_blank" rel="noopener">View project on GitHub ↗</a></div></section>
-  </main>
+    </section><section class="updates" id="updates"><div class="section updates-inner"><div><div class="section-kicker light">04 / FOLLOW THE BUILD</div><h2>AdPerks is taking shape.</h2><p>We’re building the foundation first: a clear model, responsible campaign rules, and reliable accounting before any real campaign or payout is enabled.</p></div><a class="button button-light" href="https://github.com/AdPerks/AdPerks" target="_blank" rel="noopener">View project on GitHub ↗</a></div></section></div>
+</main>
 
-  <footer class="footer"><a class="brand" href="#home"><span class="brand-mark">P</span> AdPerks</a><span>© <span id="year"></span> AdPerks. Project in development.</span><a href="#home">Back to top ↑</a></footer>
+
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <a href="#view-overview" data-app-view="overview" class="active"><span>⌂</span><small>Home</small></a>
+    <a href="#view-sponsors" data-app-view="sponsors"><span>▣</span><small>Sponsors</small></a>
+    <a href="#view-transparency" data-app-view="transparency"><span>◈</span><small>Trust</small></a>
+    <a href="#view-account" data-app-view="account"><span>◉</span><small>Account</small></a>
+  </nav>
+</div>
 </body>
 </html>
