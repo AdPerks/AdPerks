@@ -160,6 +160,10 @@ async function loadMemberDashboard(user) {
   if (campaignCount) campaignCount.textContent = String(campaigns.length);
   if (campaignCountLabel) campaignCountLabel.textContent = campaigns.length + (campaigns.length === 1 ? ' available' : ' available');
 
+  const participationResult = await supabase.from('campaign_participants')
+    .select('campaign_id').eq('user_id', user.id);
+  const joinedCampaignIds = new Set((participationResult.data || []).map(row => row.campaign_id));
+
   if (campaignList) {
     if (!campaigns.length) {
       addEmptyMessage(campaignList, 'There are no active campaigns yet. Check back when AdPerks opens sponsor participation.');
@@ -173,7 +177,24 @@ async function loadMemberDashboard(user) {
         const description = document.createElement('p');
         description.className = 'empty-state';
         description.textContent = campaign.description || 'See campaign terms before participating.';
-        item.append(title, description);
+        const actions = document.createElement('div');
+        actions.className = 'application-actions';
+        const joinButton = document.createElement('button');
+        joinButton.type = 'button';
+        joinButton.className = 'admin-action';
+        joinButton.dataset.campaignJoin = campaign.id;
+        const alreadyJoined = joinedCampaignIds.has(campaign.id);
+        joinButton.textContent = alreadyJoined ? 'Joined' : 'Join campaign';
+        joinButton.disabled = alreadyJoined || Boolean(participationResult.error);
+        const joinStatus = document.createElement('p');
+        joinStatus.className = 'empty-state';
+        joinStatus.textContent = alreadyJoined
+          ? 'You have joined this campaign.'
+          : participationResult.error
+            ? 'Campaign joining is not ready yet. Please try again later.'
+            : 'Joining records participation only; it does not activate ad viewing or rewards.';
+        actions.append(joinButton);
+        item.append(title, description, actions, joinStatus);
         fragment.append(item);
       });
       campaignList.replaceChildren(fragment);
@@ -200,6 +221,29 @@ async function loadMemberDashboard(user) {
     }
   }
 }
+
+campaignList?.addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-campaign-join]');
+  if (!button || !signedInMember) return;
+  const campaignId = button.dataset.campaignJoin;
+  button.disabled = true;
+  button.textContent = 'Joining…';
+  const status = button.parentElement?.nextElementSibling;
+  try {
+    const { error } = await supabase.from('campaign_participants').insert({
+      campaign_id: campaignId,
+      user_id: signedInMember.id
+    });
+    if (error && error.code !== '23505') throw error;
+    button.textContent = 'Joined';
+    if (status) status.textContent = 'You have joined this campaign. This records participation only; no ad views or rewards are activated.';
+  } catch (error) {
+    console.error('Campaign join failed:', error);
+    button.disabled = false;
+    button.textContent = 'Join campaign';
+    if (status) status.textContent = error.message || 'Could not join this campaign. Please try again.';
+  }
+});
 
 memberProfileForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
