@@ -45,7 +45,7 @@
         <div class="hero-card">
           <div class="card-top"><span class="mini-brand">P</span><span>ALLOCATION</span><span class="live-dot"></span></div>
           <div class="donut"><div class="donut-center"><strong>100%</strong><span>tracked</span></div></div>
-          <div class="legend"><span><i class="dot member"></i> Members <b>15%</b></span><span><i class="dot platform"></i> Platform <b>85%</b></span></div>
+          <div class="legend"><span><i class="dot member"></i> Members <b>40%</b></span><span><i class="dot platform"></i> Platform <b>60%</b></span></div>
           <div class="card-foot"><span>Proposed model</span><span>01 / 01</span></div>
         </div>
         <span class="float-tag tag-one">Clear split</span><span class="float-tag tag-two">Made transparent</span>
@@ -103,11 +103,11 @@
     </section></div>
   <div class="app-view" id="view-transparency" data-view-title="Transparency" hidden><section class="allocation-section" id="allocation">
       <div class="section allocation-inner">
-        <div><div class="section-kicker light">02 / PROPOSED ALLOCATION</div><h2>One campaign.<br><em>Two clear portions.</em></h2><p class="allocation-copy">The initial concept allocates 15% of collected sponsor campaign revenue to eligible member rewards and 85% to platform operations and ownership.</p><p class="small-note light-note">This is a proposed accounting split, not a guaranteed return or promise of income. Final fees, eligibility, and payout terms have not been established.</p><div class="example"><span>How rewards are calculated per eligible view</span><p>Every eligible, verified view earns the same per-view reward rate stated in that campaign's terms. A member's total reward is the per-view rate multiplied by that member's eligible verified views.</p><p><strong>Per-view reward = campaign member reward allocation ÷ total eligible verified views covered by the campaign.</strong></p><p>Example: if a sponsor actually pays ₱1,000, the proposed 15% member allocation is ₱150. If the campaign has 30 eligible verified views, the illustrative rate is ₱5 per eligible view. The actual rate must be disclosed before participation and may depend on the campaign budget, collected funds, fees, refunds, and final terms. Rewards are not guaranteed.</p></div></div>
+        <div><div class="section-kicker light">02 / PROPOSED ALLOCATION</div><h2>One campaign.<br><em>Two clear portions.</em></h2><p class="allocation-copy">The proposed allocation assigns 40% of collected sponsor campaign revenue to the member reward pool and 60% to AdPerks platform operations and ownership.</p><p class="small-note light-note">This is a proposed accounting split, not a guaranteed return or promise of income. Final fees, eligibility, and payout terms have not been established.</p><div class="example"><span>How rewards are calculated per eligible view</span><p>Every eligible, verified view earns the same per-view reward rate stated in that campaign's terms. A member's total reward is the per-view rate multiplied by that member's eligible verified views.</p><p><strong>Per-view reward = campaign member reward allocation ÷ total eligible verified views covered by the campaign.</strong></p><p>Example: if a sponsor actually pays ₱1,000, the proposed 40% member allocation is ₱400. If the campaign has 30 eligible verified views, the illustrative rate is ₱5 per eligible view. The actual rate must be disclosed before participation and may depend on the campaign budget, collected funds, fees, refunds, and final terms. Rewards are not guaranteed.</p></div></div>
         <div class="split-panel">
-          <div class="split-bar"><span class="split-15"></span><span class="split-85"></span></div>
-          <div class="split-row"><div><span class="split-label"><i class="dot member"></i> Member allocation</span><strong>15<small>%</small></strong></div><div><span class="split-label"><i class="dot platform"></i> Platform allocation</span><strong>85<small>%</small></strong></div></div>
-          <div class="example"><span>Illustrative example</span><strong>₱1,000</strong><p>If ₱1,000 is actually collected from a sponsor, the proposed split would be ₱150 and ₱850 before any final contractual adjustments.</p></div>
+          <div class="split-bar"><span class="split-40"></span><span class="split-60"></span></div>
+          <div class="split-row"><div><span class="split-label"><i class="dot member"></i> Member allocation</span><strong>40<small>%</small></strong></div><div><span class="split-label"><i class="dot platform"></i> Platform allocation</span><strong>60<small>%</small></strong></div></div>
+          <div class="example"><span>Illustrative example</span><strong>₱1,000</strong><p>If ₱1,000 is actually collected from a sponsor, the proposed split would be ₱400 and ₱600 before any final contractual adjustments.</p></div>
         </div>
       </div>
     </section>
@@ -176,7 +176,7 @@
                   <label>Payment provider<input id="funding-provider" type="text" maxlength="80" required placeholder="Bank / payment provider"></label>
                   <label class="sponsor-full">Payment reference<input id="funding-reference" type="text" minlength="4" maxlength="160" required placeholder="Exact provider transaction reference"></label>
                 </div>
-                <p class="campaign-form-note">This form does not collect or process payments. Save creates a pending record only. Confirmation requires a recorded independent verification source and audit note. Confirmed funding is allocated 15% to the member pool and 85% to the platform pool. Never use test or invented payment references.</p>
+                <p class="campaign-form-note">This form does not collect or process payments. Save creates a pending record only. Confirmation requires a recorded independent verification source and audit note. Confirmed funding is allocated 40% to the member pool and 60% to the platform pool. Never use test or invented payment references.</p>
                 <div class="application-actions"><button class="button button-primary" id="funding-save" type="submit">Save pending record</button></div>
                 <p id="funding-form-status" class="admin-status" role="status" aria-live="polite">Waiting for administrator funding data…</p>
               </form>
@@ -193,13 +193,13 @@
                 <label>Description<textarea id="campaign-description" rows="3" maxlength="3000" placeholder="Explain the campaign and its terms"></textarea></label>
                 <div class="campaign-form-grid">
                   <label>Sponsor budget (PHP)<input id="campaign-budget" type="number" min="0" step="0.01" value="0" required></label>
-                  <label>Member pool (PHP)<input id="campaign-member-pool" type="number" min="0" step="0.01" value="0" required></label>
-                  <label>Platform pool (PHP)<input id="campaign-platform-pool" type="number" min="0" step="0.01" value="0" required></label>
+                  <label>Member pool (PHP · 40%)<input id="campaign-member-pool" type="number" min="0" step="0.01" value="0" readonly required></label>
+                  <label>AdPerks pool (PHP · 60%)<input id="campaign-platform-pool" type="number" min="0" step="0.01" value="0" readonly required></label>
                   <label>Status<select id="campaign-status"><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
                   <label>Start date (optional)<input id="campaign-starts" type="datetime-local"></label>
                   <label>End date (optional)<input id="campaign-ends" type="datetime-local"></label>
                 </div>
-                <p class="campaign-form-note">The member pool plus platform pool cannot exceed the sponsor budget. Creating a campaign does not confirm sponsor payment or activate rewards.</p>
+                <p class="campaign-form-note">The system automatically allocates 40% of the sponsor budget to members and 60% to AdPerks. Creating a campaign does not confirm sponsor payment or activate rewards.</p>
                 <div class="application-actions"><button class="button button-primary" id="campaign-save" type="submit">Save campaign</button><button class="admin-action" id="campaign-cancel-edit" type="button" hidden>Cancel edit</button></div>
                 <p id="campaign-form-status" class="admin-status" role="status" aria-live="polite">Campaign management is available to administrators only.</p>
               </form>
