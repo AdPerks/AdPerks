@@ -7,7 +7,7 @@
   <meta name="description" content="AdPerks — a transparent sponsor-funded advertising platform concept.">
   <title>AdPerks — Share attention. Share value.</title>
   <link rel="stylesheet" href="styles.css?v=adperks7">
-  <script type="module" src="app.js?v=adperks10"></script>
+  <script type="module" src="app.js?v=adperks11"></script>
 </head>
 <body>
   <header class="site-header">
@@ -158,6 +158,30 @@
             </div>
             <p id="admin-status" class="admin-status" role="status" aria-live="polite">Checking administrator access…</p>
             <div id="sponsor-applications-list" class="sponsor-applications-list"><p class="empty-state">Loading applications…</p></div>
+
+            <section class="campaign-admin-panel" aria-labelledby="campaign-admin-title">
+              <div class="admin-heading">
+                <div><span class="dashboard-kicker">CAMPAIGN CONTROL</span><h3 id="campaign-admin-title">Manage campaigns</h3><p>Create a draft campaign, then activate it when its terms and funding are ready.</p></div>
+                <button class="admin-action" id="refresh-campaigns" type="button">Refresh campaigns</button>
+              </div>
+              <form id="campaign-admin-form" class="campaign-admin-form">
+                <input id="campaign-id" type="hidden">
+                <label>Campaign title<input id="campaign-title" type="text" maxlength="160" required placeholder="Campaign name"></label>
+                <label>Description<textarea id="campaign-description" rows="3" maxlength="3000" placeholder="Explain the campaign and its terms"></textarea></label>
+                <div class="campaign-form-grid">
+                  <label>Sponsor budget (PHP)<input id="campaign-budget" type="number" min="0" step="0.01" value="0" required></label>
+                  <label>Member pool (PHP)<input id="campaign-member-pool" type="number" min="0" step="0.01" value="0" required></label>
+                  <label>Platform pool (PHP)<input id="campaign-platform-pool" type="number" min="0" step="0.01" value="0" required></label>
+                  <label>Status<select id="campaign-status"><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
+                  <label>Start date (optional)<input id="campaign-starts" type="datetime-local"></label>
+                  <label>End date (optional)<input id="campaign-ends" type="datetime-local"></label>
+                </div>
+                <p class="campaign-form-note">The member pool plus platform pool cannot exceed the sponsor budget. Creating a campaign does not confirm sponsor payment or activate rewards.</p>
+                <div class="application-actions"><button class="button button-primary" id="campaign-save" type="submit">Save campaign</button><button class="admin-action" id="campaign-cancel-edit" type="button" hidden>Cancel edit</button></div>
+                <p id="campaign-form-status" class="admin-status" role="status" aria-live="polite">Campaign management is available to administrators only.</p>
+              </form>
+              <div id="admin-campaign-list" class="sponsor-applications-list"><p class="empty-state">Loading campaigns…</p></div>
+            </section>
           </section>
           <div class="dashboard-footer"><span>Signed in securely with Supabase</span><button class="button button-primary" id="sign-out" type="button">Sign out</button></div>
           </div>
