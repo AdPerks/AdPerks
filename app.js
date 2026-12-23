@@ -42,6 +42,106 @@ function showMessage(message, isError = false) {
   authStatus.classList.toggle('is-error', isError);
 }
 
+
+const rewardBalance = document.querySelector('#available-rewards');
+const verifiedViews = document.querySelector('#verified-views');
+const campaignCount = document.querySelector('#campaign-count');
+const campaignCountLabel = document.querySelector('#campaign-count-label');
+const campaignList = document.querySelector('#campaign-list');
+const activityList = document.querySelector('#activity-list');
+
+function addEmptyMessage(container, message) {
+  if (!container) return;
+  const p = document.createElement('p');
+  p.className = 'empty-state';
+  p.textContent = message;
+  container.replaceChildren(p);
+}
+
+function formatPeso(amount) {
+  return new Intl.NumberFormat('en-PH', {
+    style: 'currency', currency: 'PHP'
+  }).format(Number(amount) || 0);
+}
+
+async function loadMemberDashboard(user) {
+  if (!user) return;
+  addEmptyMessage(campaignList, 'Loading active campaigns…');
+  addEmptyMessage(activityList, 'Loading your activity…');
+
+  const [profileResult, campaignsResult, viewsResult, rewardsResult] = await Promise.all([
+    supabase.from('member_profiles').select('display_name').eq('user_id', user.id).maybeSingle(),
+    supabase.from('campaigns').select('id,title,description,starts_at,ends_at').eq('status', 'active').order('created_at', { ascending: false }),
+    supabase.from('campaign_views').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'verified'),
+    supabase.from('reward_ledger').select('id,amount,currency,status,entry_type,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5)
+  ]);
+
+  const firstError = [profileResult, campaignsResult, viewsResult, rewardsResult].find(result => result.error);
+  if (firstError) {
+    console.error('AdPerks dashboard data error:', firstError.error);
+    addEmptyMessage(campaignList, 'Could not load campaign data. Please refresh and try again.');
+    addEmptyMessage(activityList, 'Could not load activity. Please refresh and try again.');
+    showMessage('Your account is connected, but dashboard data could not be loaded. Check that the database setup completed successfully.', true);
+    return;
+  }
+
+  if (profileResult.data?.display_name && memberName) {
+    memberName.textContent = profileResult.data.display_name;
+  }
+
+  const campaigns = campaignsResult.data || [];
+  const views = viewsResult.count || 0;
+  const rewards = rewardsResult.data || [];
+  const available = rewards
+    .filter(entry => entry.status === 'available' && entry.entry_type === 'credit')
+    .reduce((sum, entry) => sum + Number(entry.amount), 0);
+
+  if (rewardBalance) rewardBalance.textContent = formatPeso(available);
+  if (verifiedViews) verifiedViews.textContent = String(views);
+  if (campaignCount) campaignCount.textContent = String(campaigns.length);
+  if (campaignCountLabel) campaignCountLabel.textContent = campaigns.length + (campaigns.length === 1 ? ' available' : ' available');
+
+  if (campaignList) {
+    if (!campaigns.length) {
+      addEmptyMessage(campaignList, 'There are no active campaigns yet. Check back when AdPerks opens sponsor participation.');
+    } else {
+      const fragment = document.createDocumentFragment();
+      campaigns.forEach(campaign => {
+        const item = document.createElement('article');
+        item.className = 'dashboard-entry';
+        const title = document.createElement('strong');
+        title.textContent = campaign.title;
+        const description = document.createElement('p');
+        description.className = 'empty-state';
+        description.textContent = campaign.description || 'See campaign terms before participating.';
+        item.append(title, description);
+        fragment.append(item);
+      });
+      campaignList.replaceChildren(fragment);
+    }
+  }
+
+  if (activityList) {
+    if (!rewards.length) {
+      addEmptyMessage(activityList, 'No reward records yet. Your activity will appear here when eligible campaigns are available.');
+    } else {
+      const fragment = document.createDocumentFragment();
+      rewards.forEach(entry => {
+        const item = document.createElement('article');
+        item.className = 'dashboard-entry';
+        const title = document.createElement('strong');
+        title.textContent = (entry.entry_type || 'record').replace(/_/g, ' ') + ' · ' + formatPeso(entry.amount);
+        const detail = document.createElement('p');
+        detail.className = 'empty-state';
+        detail.textContent = (entry.status || 'pending') + ' · ' + new Date(entry.created_at).toLocaleDateString('en-PH');
+        item.append(title, detail);
+        fragment.append(item);
+      });
+      activityList.replaceChildren(fragment);
+    }
+  }
+}
+
 function setSignedIn(user) {
   if (!authForm || !accountView) return;
   const signedIn = Boolean(user);
@@ -52,8 +152,14 @@ function setSignedIn(user) {
     accountEmail.textContent = user.email || 'Signed-in account';
     if (memberName) memberName.textContent = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Member';
     showMessage('Login successful. Your AdPerks account is connected.');
+    void loadMemberDashboard(user);
   } else {
     accountEmail.textContent = '';
+    if (rewardBalance) rewardBalance.textContent = '₱0.00';
+    if (verifiedViews) verifiedViews.textContent = '0';
+    if (campaignCount) campaignCount.textContent = '0';
+    addEmptyMessage(campaignList, 'Sign in to view active campaigns.');
+    addEmptyMessage(activityList, 'Sign in to view your activity.');
     showMessage('You are signed out. Create an account or sign in to continue.');
   }
 }
