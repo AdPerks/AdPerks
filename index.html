@@ -19,6 +19,7 @@
       <a href="#allocation">Revenue split</a>
       <a href="#safety">Trust & safety</a>
       <a href="#account">Member access</a>
+      <a href="#admin-dashboard" id="admin-nav-link" hidden>Admin</a>
       <a class="nav-cta" href="#account">Sign in</a>
     </nav>
   </header>
@@ -148,7 +149,15 @@
               <section class="dashboard-box"><div class="dashboard-box-head"><h4>Campaigns</h4><span id="campaign-count-label">0 available</span></div><div id="campaign-list"><p class="empty-state">Loading active campaigns…</p></div></section>
               <section class="dashboard-box"><div class="dashboard-box-head"><h4>Recent activity</h4><span>Latest records</span></div><div id="activity-list"><p class="empty-state">Loading your activity…</p></div></section>
             </div>
-            <div class="dashboard-footer"><span>Signed in securely with Supabase</span><button class="button button-primary" id="sign-out" type="button">Sign out</button></div>
+            <section id="admin-dashboard" class="admin-dashboard" hidden>
+            <div class="admin-heading">
+              <div><span class="dashboard-kicker">PRIVATE ADMIN AREA</span><h3>Sponsor applications</h3><p>Review incoming business proposals. Only an account granted the admin role can access this information.</p></div>
+              <button class="button button-primary" id="refresh-sponsors" type="button">Refresh</button>
+            </div>
+            <p id="admin-status" class="admin-status" role="status" aria-live="polite">Checking administrator access…</p>
+            <div id="sponsor-applications-list" class="sponsor-applications-list"><p class="empty-state">Loading applications…</p></div>
+          </section>
+          <div class="dashboard-footer"><span>Signed in securely with Supabase</span><button class="button button-primary" id="sign-out" type="button">Sign out</button></div>
           </div>
         </div>
       </div>
