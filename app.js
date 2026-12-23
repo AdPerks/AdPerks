@@ -76,12 +76,20 @@ async function loadMemberDashboard(user) {
     supabase.from('reward_ledger').select('id,amount,currency,status,entry_type,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5)
   ]);
 
-  const firstError = [profileResult, campaignsResult, viewsResult, rewardsResult].find(result => result.error);
-  if (firstError) {
-    console.error('AdPerks dashboard data error:', firstError.error);
+  const dashboardChecks = [
+    ['member_profiles', profileResult],
+    ['campaigns', campaignsResult],
+    ['campaign_views', viewsResult],
+    ['reward_ledger', rewardsResult]
+  ];
+  const failedCheck = dashboardChecks.find(([, result]) => result.error);
+  if (failedCheck) {
+    const [tableName, failedResult] = failedCheck;
+    const detail = failedResult.error?.message || 'Unknown database error';
+    console.error('AdPerks dashboard data error in ' + tableName + ':', failedResult.error);
     addEmptyMessage(campaignList, 'Could not load campaign data. Please refresh and try again.');
     addEmptyMessage(activityList, 'Could not load activity. Please refresh and try again.');
-    showMessage('Your account is connected, but dashboard data could not be loaded. Check that the database setup completed successfully.', true);
+    showMessage('Dashboard database error (' + tableName + '): ' + detail, true);
     return;
   }
 
