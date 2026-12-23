@@ -142,9 +142,12 @@
             <div class="dashboard-notice"><strong>Preview mode</strong><span>Campaigns are available to explore. Rewards, verified views, and payouts are not active. Displayed figures are previews, not earnings.</span></div>
             <section class="dashboard-box member-profile-box"><div class="dashboard-box-head"><h4>Profile</h4><span>Account</span></div><form id="member-profile-form"><label for="member-display-name">Display name</label><input id="member-display-name" name="display_name" type="text" maxlength="80" required><div class="auth-actions"><button class="button button-primary" id="member-profile-save" type="submit">Save profile</button><span id="member-profile-status" role="status" aria-live="polite"></span></div></form></section>
             <div class="dashboard-stats">
-              <article><span>Available rewards</span><strong id="available-rewards">₱0.00</strong><small id="rewards-caption">Available balance</small></article>
+              <article><span>Available rewards</span><strong id="available-rewards">₱0.00</strong><small id="rewards-caption">Ledger balance · not a payout</small></article>
               <article><span>Verified views</span><strong id="verified-views">0</strong><small>Verified activity</small></article>
               <article><span>Campaigns</span><strong id="campaign-count">0</strong><small>Active campaigns</small></article>
+              <article><span>Pending rewards</span><strong id="pending-rewards">₱0.00</strong><small>Not yet available</small></article>
+              <article><span>Paid rewards</span><strong id="paid-rewards">₱0.00</strong><small>Recorded as paid</small></article>
+              <article><span>Reversed rewards</span><strong id="reversed-rewards">₱0.00</strong><small>Excluded from balance</small></article>
             </div>
             <section class="dashboard-box" aria-labelledby="my-campaigns-title"><div class="dashboard-box-head"><h4 id="my-campaigns-title">My Campaigns</h4><span>Campaigns you joined</span></div><div id="my-campaign-list"><p class="empty-state">Loading your joined campaigns…</p></div></section>
             <div class="dashboard-lower">
@@ -173,7 +176,7 @@
                   <label>Payment provider<input id="funding-provider" type="text" maxlength="80" required placeholder="Bank / payment provider"></label>
                   <label class="sponsor-full">Payment reference<input id="funding-reference" type="text" minlength="4" maxlength="160" required placeholder="Exact provider transaction reference"></label>
                 </div>
-                <p class="campaign-form-note">This form does not collect or process payments. Save creates a pending record only. Confirming a settled payment allocates 15% to the member pool and 85% to the platform pool. Never use test or invented payment references.</p>
+                <p class="campaign-form-note">This form does not collect or process payments. Save creates a pending record only. Confirmation requires a recorded independent verification source and audit note. Confirmed funding is allocated 15% to the member pool and 85% to the platform pool. Never use test or invented payment references.</p>
                 <div class="application-actions"><button class="button button-primary" id="funding-save" type="submit">Save pending record</button></div>
                 <p id="funding-form-status" class="admin-status" role="status" aria-live="polite">Waiting for administrator funding data…</p>
               </form>
