@@ -317,3 +317,50 @@ body{font-family:"DM Sans",Arial,sans-serif}
   .app-view .hero-card{width:min(270px,78%)}
   .app-view .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* MOBILE/TABLET LAYOUT FIX — reserve real height for the allocation illustration.
+   The illustration card is taller than the previous 225–310px art container,
+   so it was overflowing into the ticker and the following feature cards. */
+.app-view#view-overview,
+#view-overview{min-width:0}
+#view-overview>.hero,
+#view-overview>.ticker,
+#view-overview>.intro,
+#view-overview>.steps{flex:0 0 auto;min-width:0}
+#view-overview>.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);align-items:center;overflow:visible}
+#view-overview .hero-copy{min-width:0;max-width:100%}
+#view-overview .hero h1{max-width:100%;line-height:1.06}
+#view-overview .hero-text{max-width:48ch}
+#view-overview .hero-art{position:relative;display:grid;place-items:center;min-width:0;min-height:0}
+#view-overview .hero-card{position:relative;width:min(310px,88%);max-width:100%;height:auto;min-height:0;padding:18px 20px;transform:none!important}
+#view-overview .donut{width:132px;height:132px;margin:16px auto}
+#view-overview .donut:before{width:96px;height:96px}
+#view-overview .orbit{width:min(340px,90vw);height:min(340px,90vw)}
+#view-overview .orbit-two{width:min(270px,72vw);height:min(270px,72vw)}
+#view-overview .float-tag{max-width:42%;font-size:11px;line-height:1.25;white-space:normal}
+#view-overview .tag-one{top:8%;right:0}
+#view-overview .tag-two{bottom:8%;left:0}
+@media(max-width:900px){
+  #view-overview>.hero{grid-template-columns:minmax(0,1fr);gap:12px;padding-top:28px;padding-bottom:24px}
+  #view-overview .hero-copy{width:100%;max-width:100%}
+  #view-overview .hero h1{font-size:clamp(38px,9vw,54px);margin:12px 0;line-height:1.06}
+  #view-overview .hero-text{font-size:15px;line-height:1.55;max-width:58ch}
+  #view-overview .hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px}
+  #view-overview .small-note{font-size:12px;line-height:1.5;margin:14px 0 0}
+  #view-overview .hero-art{width:100%;height:420px;margin:8px auto 0;overflow:visible}
+  #view-overview .hero-card{width:min(310px,78vw);padding:17px 19px}
+  #view-overview .donut{width:132px;height:132px;margin:16px auto}
+  #view-overview .donut:before{width:96px;height:96px}
+  #view-overview .float-tag{font-size:11px;max-width:38%}
+  #view-overview>.ticker{margin-top:0;position:relative;clear:both}
+  #view-overview>.intro{padding-top:28px;padding-bottom:22px;gap:9px}
+  #view-overview>.steps{grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:30px}
+  #view-overview .step{display:block;min-height:0;padding:18px}
+}
+@media(max-width:390px){
+  #view-overview .hero-art{height:390px}
+  #view-overview .hero-card{width:min(290px,82vw)}
+  #view-overview .hero h1{font-size:clamp(36px,10vw,42px)}
+  #view-overview .float-tag{font-size:10px;padding:8px 9px}
+}
