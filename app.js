@@ -768,11 +768,13 @@ async function loadCampaignViews(knownUser = null) {
 }
 
 async function reviewCampaignView(viewId, decision, button) {
+  const requestVersion = adminRequestVersion;
   if (decision === 'verified' && !REWARD_VERIFICATION_ENABLED) {
     setCampaignViewsStatus('Provider-backed view verification and reward credits are disabled in this preview build.', true);
     return;
   }
   const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (requestVersion !== adminRequestVersion) return;
   if (authError || !isAdPerksAdmin(authData?.user)) {
     setCampaignViewsStatus('Access denied. Administrator role required.', true);
     return;
@@ -803,6 +805,7 @@ async function reviewCampaignView(viewId, decision, button) {
       p_review_note: reviewNote.trim()
     });
     if (error) throw error;
+    if (requestVersion !== adminRequestVersion) return;
     setCampaignViewsStatus(
       decision === 'verified'
         ? 'View verified. Any configured reward was recorded as pending, not paid.'
@@ -811,6 +814,7 @@ async function reviewCampaignView(viewId, decision, button) {
     await loadCampaignViews(authData.user);
     await loadMemberDashboard(authData.user);
   } catch (error) {
+    if (requestVersion !== adminRequestVersion) return;
     console.error('Campaign view review failed:', error);
     setCampaignViewsStatus('Could not review this record: ' + error.message, true);
     button.disabled = false;
@@ -966,7 +970,9 @@ async function loadSponsorApplications() {
 }
 
 async function updateSponsorStatus(application, nextStatus, button) {
+  const requestVersion = adminRequestVersion;
   const { data, error: authError } = await supabase.auth.getUser();
+  if (requestVersion !== adminRequestVersion) return;
   if (authError || !isAdPerksAdmin(data?.user)) {
     if (adminStatus) adminStatus.textContent = 'Access denied.';
     return;
@@ -997,6 +1003,7 @@ async function updateSponsorStatus(application, nextStatus, button) {
     .eq('id', application.id)
     .eq('status', currentStatus)
     .select('id');
+  if (requestVersion !== adminRequestVersion) return;
   if (error || !updatedRows?.length) {
     console.error('Sponsor status update failed:', error);
     if (adminStatus) {
@@ -1098,6 +1105,7 @@ async function loadSponsorFunding(knownUser = null) {
     }
     currentUser = authData?.user;
   }
+  if (requestVersion !== adminRequestVersion) return;
   if (!isAdPerksAdmin(currentUser)) {
     if (fundingList) addEmptyMessage(fundingList, 'Administrator access required.');
     return;
@@ -1404,6 +1412,7 @@ async function loadAdminCampaigns() {
 }
 
 async function updateCampaignStatus(campaign, nextStatus, button) {
+  const requestVersion = adminRequestVersion;
   if (nextStatus === 'active' && !CAMPAIGN_ACTIVATION_ENABLED) {
     setCampaignFormStatus('Campaign activation is disabled in this preview build. No campaign can go live yet.', true);
     return;
@@ -1429,6 +1438,7 @@ async function updateCampaignStatus(campaign, nextStatus, button) {
   button.disabled = true;
   try {
     const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (requestVersion !== adminRequestVersion) return;
     if (authError || !isAdPerksAdmin(authData?.user)) throw new Error('Access denied. Admin role required.');
     const { data, error } = await supabase.from('campaigns')
       .update({ status: nextStatus })
@@ -1436,12 +1446,14 @@ async function updateCampaignStatus(campaign, nextStatus, button) {
       .eq('status', campaign.status)
       .select('id')
       .maybeSingle();
+    if (requestVersion !== adminRequestVersion) return;
     if (error) throw error;
     if (!data) throw new Error('Campaign status changed elsewhere. Refresh the list and review its current state.');
     setCampaignFormStatus('Campaign status updated to ' + nextStatus + '.');
     await loadAdminCampaigns();
     if (signedInMember) void loadMemberDashboard(signedInMember);
   } catch (error) {
+    if (requestVersion !== adminRequestVersion) return;
     console.error('Campaign status update failed:', error);
     setCampaignFormStatus(error.message || 'Could not update campaign status.', true);
     button.disabled = false;
