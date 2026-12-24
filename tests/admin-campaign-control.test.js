@@ -9,6 +9,11 @@ const migration = readFileSync(
   'utf8'
 );
 
+const lifecycleMigration = readFileSync(
+  new URL('../supabase/migrations/20261224230000_enforce_campaign_lifecycle_transitions.sql', import.meta.url),
+  'utf8'
+);
+
 test('admin campaign form explicitly selects a real sponsor profile', () => {
   assert.match(html, /id="campaign-sponsor"/);
   assert.match(app, /from\('sponsors'\)\.select\('id,business_name'\)/);
@@ -39,4 +44,21 @@ test('database still requires confirmed funding and admin authorization before a
   assert.match(migration, /Confirmed sponsor funding \(%\) does not cover campaign budget/);
   assert.match(migration, /Valid campaign start and end dates are required before activation/);
   assert.match(migration, /Campaign pools must match confirmed funding/);
+});
+
+
+test('campaign lifecycle transitions are enforced at the database boundary', () => {
+  assert.match(lifecycleMigration, /create or replace function public\.guard_campaign_lifecycle_transition/i);
+  assert.match(lifecycleMigration, /old\.status = 'draft'[\s\S]*?new\.status = 'cancelled'/i);
+  assert.match(lifecycleMigration, /old\.status = 'active'[\s\S]*?new\.status in \('paused', 'completed'\)/i);
+  assert.match(lifecycleMigration, /old\.status = 'paused'[\s\S]*?new\.status in \('completed', 'cancelled'\)/i);
+  assert.match(lifecycleMigration, /Campaign status transition from % to % is not allowed/i);
+  assert.match(lifecycleMigration, /before update of status on public\.campaigns/i);
+  assert.match(lifecycleMigration, /old\.status is distinct from new\.status/i);
+  assert.doesNotMatch(lifecycleMigration, /drop table|truncate table|delete from public\.campaigns/i);
+});
+
+test('admin UI does not offer or permit reactivation from paused state', () => {
+  assert.match(app, /paused: \['completed', 'cancelled'\]/);
+  assert.doesNotMatch(app, /paused: \['active', 'completed', 'cancelled'\]/);
 });
