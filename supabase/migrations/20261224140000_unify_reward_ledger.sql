@@ -11,6 +11,8 @@ as $function$
 declare
   campaign_currency char(3);
 begin
+  raise exception 'Sponsor funding writes are disabled in preview mode';
+
   if (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin' then
     raise exception 'Only an authorized AdPerks administrator can confirm sponsor funding';
   end if;
@@ -150,6 +152,11 @@ as $function$
 declare
   confirmed_total numeric(14,2);
 begin
+  -- Preview build hard stop: no campaign can be activated through the Data API.
+  if new.status = 'active' then
+    raise exception 'Campaign activation is disabled in preview mode';
+  end if;
+
   -- Revalidate every write to an active campaign, not only its first activation.
   if new.status = 'active' then
     if (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin' then
@@ -230,6 +237,10 @@ begin
 
   if p_decision is null or p_decision not in ('verified', 'rejected') then
     raise exception 'Decision must be verified or rejected';
+  end if;
+
+  if p_decision = 'verified' then
+    raise exception 'Campaign view verification and reward credits are disabled in preview mode';
   end if;
 
   if p_review_note is null or length(btrim(p_review_note)) < 10 then
