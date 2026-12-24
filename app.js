@@ -669,7 +669,7 @@ async function loadCampaignViews(knownUser = null) {
   const campaignNames = new Map((campaignsResult.data || []).map(row => [row.id, row.title]));
   if (!rows.length) {
     if (campaignViewsList) addEmptyMessage(campaignViewsList, 'No pending ad-view records. This panel does not create or generate views.');
-    setCampaignViewsStatus('0 pending record(s). Only provider-backed records submitted by a trusted server integration can be reviewed.');
+    setCampaignViewsStatus('0 pending record(s). Only provider-backed records from a trusted server integration can be reviewed; verification and reward crediting remain disabled in preview mode.');
     return;
   }
 
@@ -719,9 +719,9 @@ async function loadCampaignViews(knownUser = null) {
     const verify = document.createElement('button');
     verify.type = 'button';
     verify.className = 'admin-action';
-    verify.textContent = 'Verify view';
-    verify.disabled = !hasProviderEvidence;
-    verify.title = hasProviderEvidence ? 'Review after checking the provider source' : 'Required provider evidence is missing';
+    verify.textContent = 'Verification disabled in preview';
+    verify.disabled = true;
+    verify.title = 'Provider-backed verification and reward credits are disabled in this preview build';
     verify.addEventListener('click', () => reviewCampaignView(record.id, 'verified', verify));
 
     const reject = document.createElement('button');
@@ -736,10 +736,14 @@ async function loadCampaignViews(knownUser = null) {
   });
 
   campaignViewsList?.replaceChildren(fragment);
-  setCampaignViewsStatus(rows.length + ' pending record(s) loaded. Review decisions are audit-logged; verified rewards, if configured, are recorded as pending and are not payouts.');
+  setCampaignViewsStatus(rows.length + ' pending record(s) loaded. Rejection review remains available. Provider verification and reward credits are disabled in preview mode.');
 }
 
 async function reviewCampaignView(viewId, decision, button) {
+  if (decision === 'verified' && !REWARD_VERIFICATION_ENABLED) {
+    setCampaignViewsStatus('Provider-backed view verification and reward credits are disabled in this preview build.', true);
+    return;
+  }
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !isAdPerksAdmin(authData?.user)) {
     setCampaignViewsStatus('Access denied. Administrator role required.', true);
@@ -989,6 +993,7 @@ const fundingSaveButton = document.querySelector('#funding-save');
 // Keep real sponsor-funding writes and campaign activation disabled in this preview build.
 const REAL_FUNDING_ENABLED = false;
 const CAMPAIGN_ACTIVATION_ENABLED = false;
+const REWARD_VERIFICATION_ENABLED = false;
 const refreshFundingButton = document.querySelector('#refresh-funding');
 
 function setFundingStatus(message, isError = false) {
