@@ -37,7 +37,27 @@ echo "::group::Apply SHA-256 audit-chain migration"
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224235930_add_reward_ledger_audit_hash_chain.sql
 echo "::endgroup::"
 
-echo "::group::Run PostgreSQL ledger lifecycle and portfolio reconciliation checks"
+echo "::group::Apply source-linked idempotent reversal migration"
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224235940_add_idempotent_reward_reversals.sql
+echo "::endgroup::"
+
+echo "::group::Run PostgreSQL ledger lifecycle checks"
+psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-ledger-lifecycle.sql
+echo "::endgroup::"
+
+echo "::group::Run source-linked reversal, idempotency, and rollback checks"
+psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-reversal-invariants.sql
+echo "::endgroup::"
+
+echo "::group::Verify audit verifier authorization"
+bash tests/postgres/assert-audit-authorization.sh
+echo "::endgroup::"
+
+echo "::group::Verify concurrent cross-campaign portfolio reconciliation"
+bash tests/postgres/assert-portfolio-concurrency.sh
+echo "::endgroup::"
+
+echo "::group::Verify PostgreSQL hash-chain backfill, append, and tamper detection"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-ledger-lifecycle.sql
 echo "::endgroup::"
 
