@@ -41,6 +41,11 @@ echo "::group::Apply source-linked idempotent reversal migration"
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224235940_add_idempotent_reward_reversals.sql
 echo "::endgroup::"
 
+echo "::group::Apply provider event idempotency index migrations"
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224210000_enforce_reward_event_idempotency.sql
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224220000_scope_provider_event_idempotency.sql
+echo "::endgroup::"
+
 echo "::group::Apply disabled provider event ingestion migration"
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225010000_add_disabled_provider_event_ingestion.sql
 echo "::endgroup::"
