@@ -64,9 +64,10 @@ begin
   v_failed := false;
   begin
     insert into public.reward_ledger (
-      user_id, campaign_id, entry_type, amount, currency, status
+      user_id, campaign_id, entry_type, amount, currency, status,
+      reversal_of_ledger_id, idempotency_key
     ) values (
-      '30000000-0000-4000-8000-000000000005',
+      '30000000-0000-4000-8000-000000000003',
       '20000000-0000-4000-8000-000000000003',
       'reversal', 16.00, 'PHP', 'available',
       '10000000-0000-4000-8000-000000000003', 'lifecycle-over-reversal'
