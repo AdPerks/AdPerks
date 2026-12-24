@@ -45,8 +45,8 @@ test('view verification requires provider evidence, active campaign, and availab
 });
 
 test('legacy reward pool is reconciled only when no ledger history exists', () => {
-  assert.match(migration, /update public[.]campaigns as c[\\s\\S]*?set reward_pool = c[.]member_pool/);
-  assert.match(migration, /where c[.]reward_pool is distinct from c[.]member_pool[\\s\\S]*?not exists [(][\\s\\S]*?from public[.]reward_ledger as rl[\\s\\S]*?where rl[.]campaign_id = c[.]id/);
+  assert.match(migration, /update public[.]campaigns as c[\s\S]*?set reward_pool = c[.]member_pool/);
+  assert.match(migration, /where c[.]reward_pool is distinct from c[.]member_pool[\s\S]*?not exists [(][\s\S]*?from public[.]reward_ledger as rl[\s\S]*?where rl[.]campaign_id = c[.]id/);
 });
 
 test('legacy reward-writing RPC is not executable by client or service roles', () => {
@@ -55,8 +55,6 @@ test('legacy reward-writing RPC is not executable by client or service roles', (
     /revoke execute on function public\.record_verified_ad_view\(uuid, uuid, text\)[\s\S]*?from public, anon, authenticated, service_role/
   );
 });
-
-
 
 test('confirmed funding is immutable and synchronizes campaign totals after confirmation', () => {
   assert.match(migration, /new\.currency is distinct from campaign_currency/);
@@ -83,7 +81,6 @@ test('every write to an active campaign rechecks funding and allocation invarian
   assert.match(migration, /Only an authorized AdPerks administrator can activate a campaign/);
   assert.doesNotMatch(migration, /new\.status = 'active' and \(tg_op = 'INSERT'/);
 });
-
 
 test('preview mode database guard blocks all sponsor funding writes', () => {
   assert.match(migration, /raise exception 'Sponsor funding writes are disabled in preview mode'/);
