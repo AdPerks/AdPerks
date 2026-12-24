@@ -29,7 +29,20 @@ test('decimal input is exact and unsupported precision is rejected instead of si
   assert.equal(splitCampaignBudget(1.005), null);
 });
 
-test('invalid or unsafe campaign budgets fail closed', () => {
+test('campaign budget limit matches PostgreSQL NUMERIC(14,2)', () => {
+  const maximum = splitCampaignBudget('999999999999.99');
+  assert.ok(maximum);
+  assert.equal(maximum.total, 999999999999.99);
+  assert.equal(
+    Math.round(maximum.member * 100) + Math.round(maximum.platform * 100),
+    99999999999999
+  );
+  for (const value of ['1000000000000', '999999999999.999', '90071992547409.92']) {
+    assert.equal(splitCampaignBudget(value), null);
+  }
+});
+
+test('invalid, negative, and unsafe campaign budgets fail closed', () => {
   for (const value of [-0.01, '-1', 'not-a-number', Infinity, Number.MAX_SAFE_INTEGER, '90071992547409.92']) {
     assert.equal(splitCampaignBudget(value), null);
   }
