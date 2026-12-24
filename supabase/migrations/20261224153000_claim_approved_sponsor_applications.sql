@@ -13,7 +13,11 @@ create unique index if not exists sponsors_sponsor_application_id_key
 drop policy if exists "Sponsors create own records" on public.sponsors;
 revoke insert on table public.sponsors from anon, authenticated;
 
-create or replace function public.claim_my_approved_sponsor_applications()
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.claim_my_approved_sponsor_applications()
 returns table (sponsor_id uuid, business_name text)
 language plpgsql
 security definer
@@ -69,6 +73,20 @@ begin
     end if;
   end loop;
 end;
+$function$;
+
+revoke all on function private.claim_my_approved_sponsor_applications() from public, anon;
+grant execute on function private.claim_my_approved_sponsor_applications() to authenticated;
+
+-- Expose only a SECURITY INVOKER RPC wrapper. The privileged implementation
+-- remains in the non-exposed private schema.
+create or replace function public.claim_my_approved_sponsor_applications()
+returns table (sponsor_id uuid, business_name text)
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select * from private.claim_my_approved_sponsor_applications();
 $function$;
 
 revoke all on function public.claim_my_approved_sponsor_applications() from public, anon;
