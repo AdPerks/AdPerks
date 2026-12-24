@@ -44,6 +44,11 @@ test('view verification requires provider evidence, active campaign, and availab
   assert.match(migration, /'credit',\s*v_reward_per_view,\s*v_currency,\s*'pending'/);
 });
 
+test('legacy reward pool is reconciled only when no ledger history exists', () => {
+  assert.match(migration, /update public\\.campaigns as c[\\s\\S]*?set reward_pool = c\\.member_pool/);
+  assert.match(migration, /where c\\.reward_pool is distinct from c\\.member_pool[\\s\\S]*?not exists \\([\\s\\S]*?from public\\.reward_ledger as rl[\\s\\S]*?where rl\\.campaign_id = c\\.id/);
+});
+
 test('legacy reward-writing RPC is not executable by client or service roles', () => {
   assert.match(
     migration,
