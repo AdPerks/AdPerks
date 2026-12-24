@@ -66,9 +66,9 @@ test('confirmed funding is immutable and synchronizes campaign totals after conf
 });
 
 test('privileged trigger functions are not directly executable by API roles', () => {
-  assert.match(migration, /revoke all on function public\\.apply_confirmed_sponsor_funding\\(\\) from public, anon, authenticated, service_role/);
-  assert.match(migration, /revoke all on function public\\.sync_confirmed_sponsor_funding_to_campaign\\(\\) from public, anon, authenticated, service_role/);
-  assert.match(migration, /revoke all on function public\\.guard_campaign_activation\\(\\) from public, anon, authenticated, service_role/);
+  assert.match(migration, /revoke all on function public\.apply_confirmed_sponsor_funding\(\) from public, anon, authenticated, service_role/);
+  assert.match(migration, /revoke all on function public\.sync_confirmed_sponsor_funding_to_campaign\(\) from public, anon, authenticated, service_role/);
+  assert.match(migration, /revoke all on function public\.guard_campaign_activation\(\) from public, anon, authenticated, service_role/);
 });
 
 test('every write to an active campaign rechecks funding and allocation invariants', () => {
