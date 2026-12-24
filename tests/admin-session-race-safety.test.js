@@ -51,3 +51,15 @@ test('account changes release submit buttons held by stale in-flight requests', 
     assert.match(handler, new RegExp(selector + '\\.disabled = false'));
   }
 });
+
+test('losing admin access clears privileged dashboard records and cached selections', () => {
+  const start = app.indexOf('function setAdminVisibility(user)');
+  const end = app.indexOf('\nasync function loadSponsorApplications', start);
+  const body = app.slice(start, end);
+  assert.match(body, /if \(!allowed\)/);
+  for (const panel of ['sponsorApplicationsList', 'campaignViewsList', 'campaignAdminList', 'fundingList']) {
+    assert.match(body, new RegExp(panel + '\\?\\.replaceChildren'));
+  }
+  assert.match(body, /adminCampaignRows = \[\]/);
+  assert.match(body, /adminSponsorProfiles = \[\]/);
+});
