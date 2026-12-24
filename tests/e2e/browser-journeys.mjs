@@ -16,7 +16,7 @@ const server = createServer(async (request, response) => {
   } catch { response.writeHead(404); response.end('Not found'); }
 });
 
-const supabaseBrowserStub = String.raw\`
+const supabaseBrowserStub = String.raw`
 const seed = () => ({
   member_profiles: [], campaign_participants: [], campaign_views: [], reward_ledger: [],
   campaigns: [{ id: 'campaign-active-1', sponsor_id: 'sponsor-1', title: 'Community Reading Drive',
@@ -119,7 +119,7 @@ function makeClient() {
 const client = makeClient();
 window.__adperksTestClient = client;
 export function createClient() { return client; }
-\`;
+`;
 
 const browser = await chromium.launch({ headless: true });
 const report = [], pageErrors = [];
