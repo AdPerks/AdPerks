@@ -49,7 +49,7 @@ begin
     user_id, campaign_id, entry_type, amount, currency, status,
     reversal_of_ledger_id, idempotency_key
   ) values (
-    '30000000-0000-4000-8000-000000000004',
+    '30000000-0000-4000-8000-000000000003',
     '20000000-0000-4000-8000-000000000003',
     'reversal', 5.00, 'PHP', 'available',
     '10000000-0000-4000-8000-000000000003', 'lifecycle-reversal-5'
