@@ -1,6 +1,7 @@
 -- Admin configuration and immutable audit tests; disposable PostgreSQL only.
 insert into auth.users (id, email) values
-  ('30000000-0000-4000-8000-000000000103', 'provider-test-admin@example.invalid')
+  ('30000000-0000-4000-8000-000000000103', 'provider-test-admin@example.invalid'),
+  ('30000000-0000-4000-8000-000000000101', 'provider-test-member-a@example.invalid')
 on conflict (id) do nothing;
 
 insert into public.campaigns (
