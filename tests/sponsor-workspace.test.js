@@ -29,3 +29,9 @@ test('only draft campaigns expose the edit action in sponsor workspace', () => {
   assert.match(app, /if \(campaign\.status === 'draft'\)/);
   assert.match(app, /if \(!campaign \|\| campaign\.status !== 'draft'/);
 });
+
+test('sponsor draft budget uses the same PHP 100,000,000 ceiling as sponsor proposals', () => {
+  assert.match(html, /id="sponsor-campaign-budget"[^>]*max="100000000"/);
+  assert.match(app, /budget < 0 \|\| budget > 100000000/);
+  assert.match(app, /proposed budget from PHP 0 to PHP 100,000,000/);
+});
