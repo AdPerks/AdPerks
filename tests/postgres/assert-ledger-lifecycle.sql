@@ -173,7 +173,7 @@ end
 $$;
 
 -- Campaign lifecycle transitions are enforced by the real PostgreSQL trigger.
-do $
+do $$
 declare
   v_failed boolean := false;
 begin
@@ -242,9 +242,9 @@ begin
     raise exception 'Cancelled draft campaign was allowed to activate';
   end if;
 end
-$;
+$$;
 
-do $
+do $$
 declare
   v_issues integer;
 begin
