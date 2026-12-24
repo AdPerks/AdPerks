@@ -1057,6 +1057,7 @@ async function loadAdminCampaigns() {
     budget.textContent = 'Confirmed sponsor funding: ' + (confirmedAmount === null ? 'Unavailable' : formatPeso(confirmedAmount)) +
       ' · Campaign budget: ' + formatPeso(campaign.sponsor_budget) +
       ' · Member pool: ' + formatPeso(campaign.member_pool) +
+      ' · Reward per verified view: ' + formatPeso(campaign.reward_per_view) +
       ' · AdPerks pool: ' + formatPeso(campaign.platform_pool);
     const dates = document.createElement('p');
     dates.className = 'application-meta';
