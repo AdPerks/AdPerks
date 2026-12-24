@@ -32,8 +32,11 @@ insert into public.reward_ledger (
   '10000000-0000-4000-8000-000000000005', 'refund-request-001'
 );
 
-  -- Reusing the same key with a different amount must fail closed.
-  v_failed := false;
+-- Reusing the same key with a different amount must fail closed.
+do $
+declare
+  v_failed boolean := false;
+begin
   begin
     insert into public.reward_ledger (
       user_id, campaign_id, entry_type, amount, currency, status,
@@ -50,6 +53,8 @@ insert into public.reward_ledger (
   if not v_failed then
     raise exception 'Reusing a reversal idempotency key with a different amount was not rejected';
   end if;
+end
+$;
 
 -- A second, distinct partial reversal is valid.
 insert into public.reward_ledger (
