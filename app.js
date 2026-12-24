@@ -835,17 +835,23 @@ function isAdPerksAdmin(user) {
   return user?.app_metadata?.role === 'admin';
 }
 
-function setAdminVisibility(user) {
+function setAdminVisibility(user, clearCachedData = false) {
   const allowed = isAdPerksAdmin(user);
   if (adminNavLink) adminNavLink.hidden = !allowed;
   if (adminDashboard) adminDashboard.hidden = !allowed;
-  if (!allowed) {
+  // Never carry one administrator account's cached records into another
+  // account's session, even when both accounts have the admin role.
+  if (!allowed || clearCachedData) {
     sponsorApplicationsList?.replaceChildren();
     campaignViewsList?.replaceChildren();
     campaignAdminList?.replaceChildren();
     fundingList?.replaceChildren();
-    fundingCampaignSelect?.replaceChildren(new Option('Administrator access required', ''));
-    fundingApplicationSelect?.replaceChildren(new Option('Administrator access required', ''));
+    fundingCampaignSelect?.replaceChildren(new Option(
+      allowed ? 'Loading campaigns…' : 'Administrator access required', ''
+    ));
+    fundingApplicationSelect?.replaceChildren(new Option(
+      allowed ? 'Loading applications…' : 'Administrator access required', ''
+    ));
     adminCampaignRows = [];
     adminSponsorProfiles = [];
   }
@@ -1593,7 +1599,7 @@ function setSignedIn(user) {
       campaignSaveButton.textContent = 'Save campaign';
     }
   }
-  setAdminVisibility(user);
+  setAdminVisibility(user, accountChanged || adminAccessChanged);
   authForm.hidden = signedIn;
   accountView.hidden = !signedIn;
 
