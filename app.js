@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { splitCampaignBudget } from './lib/campaign-allocation.js';
 
 const SUPABASE_URL = 'https://nxtyyicerkxejrotnrnc.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_sfCJ2cOLaq2X9z49MoRRQA_wr5lsUNf';
@@ -209,18 +210,13 @@ function resetSponsorCampaignForm() {
 }
 
 function syncSponsorCampaignAllocation() {
-  const budget = Number(document.querySelector('#sponsor-campaign-budget')?.value || 0);
+  const budget = document.querySelector('#sponsor-campaign-budget')?.value || 0;
   const memberPool = document.querySelector('#sponsor-campaign-member-pool');
   const platformPool = document.querySelector('#sponsor-campaign-platform-pool');
   if (!memberPool || !platformPool) return;
-  if (!Number.isFinite(budget) || budget < 0) {
-    memberPool.value = '0.00';
-    platformPool.value = '0.00';
-    return;
-  }
-  const member = Math.round((budget * 40) + Number.EPSILON) / 100;
-  memberPool.value = member.toFixed(2);
-  platformPool.value = (Math.round((budget - member) * 100) / 100).toFixed(2);
+  const allocation = splitCampaignBudget(budget);
+  memberPool.value = (allocation?.member ?? 0).toFixed(2);
+  platformPool.value = (allocation?.platform ?? 0).toFixed(2);
 }
 
 document.querySelector('#sponsor-campaign-budget')?.addEventListener('input', syncSponsorCampaignAllocation);
@@ -1265,16 +1261,9 @@ function syncCampaignAllocation() {
   const memberInput = document.querySelector('#campaign-member-pool');
   const platformInput = document.querySelector('#campaign-platform-pool');
   if (!budgetInput || !memberInput || !platformInput) return;
-  const budget = Number(budgetInput.value || 0);
-  if (!Number.isFinite(budget) || budget < 0) {
-    memberInput.value = '0.00';
-    platformInput.value = '0.00';
-    return;
-  }
-  const memberPool = Math.round((budget * 40) + Number.EPSILON) / 100;
-  const platformPool = Math.round((budget - memberPool) * 100) / 100;
-  memberInput.value = memberPool.toFixed(2);
-  platformInput.value = platformPool.toFixed(2);
+  const allocation = splitCampaignBudget(budgetInput.value || 0);
+  memberInput.value = (allocation?.member ?? 0).toFixed(2);
+  platformInput.value = (allocation?.platform ?? 0).toFixed(2);
 }
 
 document.querySelector('#campaign-budget')?.addEventListener('input', syncCampaignAllocation);
