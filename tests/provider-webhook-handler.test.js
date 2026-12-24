@@ -22,7 +22,7 @@ test('adapts a web Request and returns a no-store JSON Response', async () => {
   assert.equal(response.status, 202);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
-  assert.match(response.headers.get('content-type'), /application\\/json/);
+  assert.match(response.headers.get('content-type'), /application\/json/);
   assert.deepEqual(await response.json(), { ok: true, code: 'candidate_queued_for_review' });
   assert.equal(new TextDecoder().decode(received.rawBody), raw);
   assert.equal(received.headers.get('x-provider-signature'), 'fixture');
@@ -111,7 +111,7 @@ test('rejects malformed content length and invalid handler limits', async () => 
 });
 
 test('fails closed when the gateway throws and rejects invalid construction', async () => {
-  assert.throws(() => createProviderWebhookHandler(), /gateway\\.handle/);
+  assert.throws(() => createProviderWebhookHandler(), /gateway\.handle/);
   const handler = createProviderWebhookHandler({
     gateway: { handle: async () => { throw new Error('unexpected'); } }
   });
