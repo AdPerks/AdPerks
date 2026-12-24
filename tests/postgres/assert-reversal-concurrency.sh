@@ -6,6 +6,10 @@ set -euo pipefail
 # transaction wait on the same campaign/source locks held by the first.
 
 # One source credit, one stable request key, two independent retries.
+# Seed the source in a committed transaction before either retry starts.
+psql -v ON_ERROR_STOP=1 <<'SQL'
+SQL
+
 psql -v ON_ERROR_STOP=1 <<'SQL' >/tmp/adperks-reversal-idempotency-a.log 2>&1 &
 begin;
 insert into public.reward_ledger (
