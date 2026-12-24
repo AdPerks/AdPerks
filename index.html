@@ -235,7 +235,7 @@
             
             <section class="campaign-admin-panel" id="sponsor-funding-panel" aria-labelledby="sponsor-funding-title">
               <div class="admin-heading">
-                <div><span class="dashboard-kicker">SPONSOR ACCOUNTING</span><h3 id="sponsor-funding-title">Sponsor funding records</h3><p>Record a sponsor payment reference, then confirm it only after the funds have actually settled and been independently checked.</p></div>
+                <div><span class="dashboard-kicker">SPONSOR ACCOUNTING</span><h3 id="sponsor-funding-title">Sponsor funding records</h3><p>Preview mode only. Real sponsor funding entries and confirmations are disabled until the required adult-run business and production safeguards are in place.</p></div>
                 <button class="admin-action" id="refresh-funding" type="button">Refresh funding</button>
               </div>
               <form id="sponsor-funding-form" class="campaign-admin-form">
@@ -246,15 +246,15 @@
                   <label>Payment provider<input id="funding-provider" type="text" maxlength="80" required placeholder="Bank / payment provider"></label>
                   <label class="sponsor-full">Payment reference<input id="funding-reference" type="text" minlength="4" maxlength="160" required placeholder="Exact provider transaction reference"></label>
                 </div>
-                <p class="campaign-form-note">This form does not collect or process payments. Save creates a pending record only. Confirmation requires a recorded independent verification source and audit note. Confirmed funding is allocated 40% to the member pool and 60% to the platform pool. Never use test or invented payment references.</p>
-                <div class="application-actions"><button class="button button-primary" id="funding-save" type="submit">Save pending record</button></div>
+                <p class="campaign-form-note">Preview mode: this form is intentionally disabled. Do not enter real or invented payment references. Funding and payment operations are not available in this build.</p>
+                <div class="application-actions"><button class="button button-primary" id="funding-save" type="submit" disabled>Funding disabled in preview</button></div>
                 <p id="funding-form-status" class="admin-status" role="status" aria-live="polite">Waiting for administrator funding data…</p>
               </form>
               <div id="sponsor-funding-list" class="sponsor-applications-list"><p class="empty-state">Funding records will appear here.</p></div>
             </section>
 <section class="campaign-admin-panel" aria-labelledby="campaign-admin-title">
               <div class="admin-heading">
-                <div><span class="dashboard-kicker">CAMPAIGN CONTROL</span><h3 id="campaign-admin-title">Manage campaigns</h3><p>Create a draft campaign, then activate it when its terms and funding are ready.</p></div>
+                <div><span class="dashboard-kicker">CAMPAIGN CONTROL</span><h3 id="campaign-admin-title">Manage campaigns</h3><p>Create and review draft campaigns. Activation remains disabled in this preview build.</p></div>
                 <button class="admin-action" id="refresh-campaigns" type="button">Refresh campaigns</button>
               </div>
               <form id="campaign-admin-form" class="campaign-admin-form">
@@ -271,7 +271,7 @@
                   <label>Start date (optional)<input id="campaign-starts" type="datetime-local"></label>
                   <label>End date (optional)<input id="campaign-ends" type="datetime-local"></label>
                 </div>
-                <p class="campaign-form-note">Confirmed sponsor funding determines the campaign budget. The database blocks activation unless confirmed funds cover the full budget, a sponsor is linked, and campaign dates and terms are complete. Allocation remains 40% members / 60% AdPerks. This control does not process payments or activate rewards.</p>
+                <p class="campaign-form-note">Confirmed sponsor funding determines the campaign budget. Campaign activation is disabled in preview mode. The 40% member / 60% AdPerks allocation is a design rule only; no funds or rewards are being processed.</p>
                 <div class="application-actions"><button class="button button-primary" id="campaign-save" type="submit">Save campaign</button><button class="admin-action" id="campaign-cancel-edit" type="button" hidden>Cancel edit</button></div>
                 <p id="campaign-form-status" class="admin-status" role="status" aria-live="polite">Campaign management is available to administrators only.</p>
               </form>
