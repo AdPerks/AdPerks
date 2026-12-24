@@ -160,3 +160,12 @@ test('returns service unavailable when the trusted clock is invalid', async () =
   assert.equal(calls.resolved.length, 0);
   assert.equal(calls.candidates.length, 0);
 });
+
+test('returns service unavailable when the trusted clock throws', async () => {
+  const { gateway, calls } = setup({ now: () => { throw new Error('clock failure'); } });
+  const result = await gateway.handle(request());
+  assert.equal(result.status, 503);
+  assert.equal(result.body.code, 'clock_unavailable');
+  assert.equal(calls.resolved.length, 0);
+  assert.equal(calls.candidates.length, 0);
+});
