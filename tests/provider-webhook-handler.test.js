@@ -22,7 +22,7 @@ test('adapts a web Request and returns a no-store JSON Response', async () => {
   assert.equal(response.status, 202);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
-  assert.match(response.headers.get('content-type'), /application\/json/);
+  assert.match(response.headers.get('content-type'), /application\\/json/);
   assert.deepEqual(await response.json(), { ok: true, code: 'candidate_queued_for_review' });
   assert.equal(new TextDecoder().decode(received.rawBody), raw);
   assert.equal(received.headers.get('x-provider-signature'), 'fixture');
@@ -81,7 +81,7 @@ test('bounds chunked bodies without relying on content-length and cancels overfl
     cancel() { cancelled = true; }
   });
   const handler = createProviderWebhookHandler({
-    gateway: { handle: async () => { gatewayCalls++; return { status: 202, body: { ok: true } }; } },
+    gateway: { handle: async () => { gatewayCalls++; return { status: 202, body: { ok: true, code: 'queued' } }; } },
     maxBodyBytes: 5
   });
   const request = new Request('https://example.test/hook', {
@@ -99,7 +99,7 @@ test('bounds chunked bodies without relying on content-length and cancels overfl
 
 test('rejects malformed content length and invalid handler limits', async () => {
   assert.throws(() => createProviderWebhookHandler({ gateway: { handle() {} }, maxBodyBytes: 0 }), /maxBodyBytes/);
-  const handler = createProviderWebhookHandler({ gateway: { handle: async () => ({ status: 200, body: { ok: true } }) } });
+  const handler = createProviderWebhookHandler({ gateway: { handle: async () => ({ status: 200, body: { ok: true, code: 'accepted' } }) } });
   const request = new Request('https://example.test/hook', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'content-length': 'invalid' },
@@ -111,7 +111,7 @@ test('rejects malformed content length and invalid handler limits', async () => 
 });
 
 test('fails closed when the gateway throws and rejects invalid construction', async () => {
-  assert.throws(() => createProviderWebhookHandler(), /gateway\.handle/);
+  assert.throws(() => createProviderWebhookHandler(), /gateway\\.handle/);
   const handler = createProviderWebhookHandler({
     gateway: { handle: async () => { throw new Error('unexpected'); } }
   });
@@ -119,5 +119,36 @@ test('fails closed when the gateway throws and rejects invalid construction', as
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
   }));
   assert.equal(response.status, 503);
-  assert((await response.json()).code === 'gateway_unavailable');
+  assert.deepEqual(await response.json(), { ok: false, code: 'gateway_unavailable' });
+});
+
+test('normalizes malformed gateway output and prevents internal detail leakage', async t => {
+  const cases = [
+    { status: 999, body: { ok: true, code: 'accepted' } },
+    { status: 200, body: { ok: true, code: 'database_password_secret' } },
+    { status: 200, body: { ok: 'yes', code: 'accepted', detail: 'private stack trace' } },
+    { status: 200, body: { ok: true, code: 'accepted', detail: 'private stack trace' } },
+    null
+  ];
+  for (const [index, result] of cases.entries()) {
+    await t.test('invalid gateway result ' + index, async () => {
+      const handler = createProviderWebhookHandler({ gateway: { handle: async () => result } });
+      const response = await handler(new Request('https://example.test/hook', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+      }));
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), { ok: false, code: 'gateway_unavailable' });
+    });
+  }
+});
+
+test('does not report success for an unsuccessful gateway status', async () => {
+  const handler = createProviderWebhookHandler({
+    gateway: { handle: async () => ({ status: 503, body: { ok: true, code: 'temporarily_unavailable' } }) }
+  });
+  const response = await handler(new Request('https://example.test/hook', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+  }));
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ok: false, code: 'temporarily_unavailable' });
 });
