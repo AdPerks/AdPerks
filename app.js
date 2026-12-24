@@ -114,6 +114,7 @@ const sponsorCampaignSave = document.querySelector('#sponsor-campaign-save');
 const sponsorCampaignCancel = document.querySelector('#sponsor-campaign-cancel');
 let ownedSponsorProfiles = [];
 let signedInMember = null;
+let dashboardRequestVersion = 0;
 
 function addEmptyMessage(container, message) {
   if (!container) return;
@@ -232,8 +233,8 @@ function editSponsorCampaign(campaign) {
   sponsorCampaignForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-async function loadSponsorWorkspace(user) {
-  if (!user || !sponsorWorkspace) return;
+async function loadSponsorWorkspace(user, requestVersion) {
+  if (!user || !sponsorWorkspace || requestVersion !== dashboardRequestVersion) return;
   sponsorWorkspace.hidden = false;
   if (sponsorCampaignList) addEmptyMessage(sponsorCampaignList, 'Loading your sponsor profiles…');
   const { data: profiles, error: profileError } = await supabase
@@ -241,6 +242,7 @@ async function loadSponsorWorkspace(user) {
     .select('id,business_name,created_at')
     .eq('owner_id', user.id)
     .order('created_at', { ascending: true });
+  if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== user.id) return;
   if (profileError) {
     console.error('Sponsor profile load failed:', profileError);
     addEmptyMessage(sponsorCampaignList, 'Could not load sponsor profiles: ' + profileError.message);
@@ -268,6 +270,7 @@ async function loadSponsorWorkspace(user) {
     .in('sponsor_id', ownedSponsorProfiles.map(profile => profile.id))
     .order('created_at', { ascending: false })
     .limit(100);
+  if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== user.id) return;
   if (campaignError) {
     console.error('Sponsor campaign load failed:', campaignError);
     addEmptyMessage(sponsorCampaignList, 'Could not load your campaigns: ' + campaignError.message);
@@ -392,8 +395,9 @@ sponsorCampaignCancel?.addEventListener('click', resetSponsorCampaignForm);
 async function loadMemberDashboard(user) {
   if (!user) return;
   signedInMember = user;
+  const requestVersion = ++dashboardRequestVersion;
   if (sponsorClaimStatus) sponsorClaimStatus.textContent = 'Use the button to check for approved applications submitted with your verified account email.';
-  void loadSponsorWorkspace(user);
+  void loadSponsorWorkspace(user, requestVersion);
   if (memberDisplayNameInput) memberDisplayNameInput.value = user.user_metadata?.display_name || user.email?.split('@')[0] || '';
   addEmptyMessage(campaignList, 'Loading active campaigns…');
   addEmptyMessage(activityList, 'Loading your activity…');
@@ -405,6 +409,8 @@ async function loadMemberDashboard(user) {
     supabase.from('campaign_views').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'verified'),
     loadAllMemberRewardRows(user.id)
   ]);
+
+  if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== user.id) return;
 
   // Load each dashboard area independently. A missing profile, views, or
   // reward permission must not prevent active campaigns from appearing.
@@ -458,6 +464,7 @@ async function loadMemberDashboard(user) {
   const participationResult = await supabase.from('campaign_participants')
     .select('campaign_id,joined_at').eq('user_id', user.id)
     .order('joined_at', { ascending: false });
+  if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== user.id) return;
   const joinedCampaignIds = new Set((participationResult.data || []).map(row => row.campaign_id));
   const myCampaignList = document.querySelector('#my-campaign-list');
   if (participationResult.error) {
@@ -1518,7 +1525,10 @@ function setSignedIn(user) {
       void loadSponsorFunding(user);
     }
   } else {
+    dashboardRequestVersion += 1;
+    signedInMember = null;
     accountEmail.textContent = '';
+    if (sponsorWorkspace) sponsorWorkspace.hidden = true;
     if (sponsorClaimList) sponsorClaimList.replaceChildren();
     ownedSponsorProfiles = [];
     if (sponsorCampaignList) addEmptyMessage(sponsorCampaignList, 'Sign in to manage sponsor campaigns.');
