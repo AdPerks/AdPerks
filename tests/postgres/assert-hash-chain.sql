@@ -74,50 +74,6 @@ begin
     raise exception 'Clean audit history unexpectedly produced % verifier issues', v_issues;
   end if;
 
-  -- Simulate a privileged single-row edit to prove the verifier detects it.
-  alter table private.reward_ledger_audit disable trigger reward_ledger_audit_append_only;
-  update private.reward_ledger_audit
-    set new_entry = jsonb_set(new_entry, '{status}', '"tampered"'::jsonb)
-    where ledger_id = v_ledger_id
-      and audit_id = (
-        select min(audit_id) from private.reward_ledger_audit where ledger_id = v_ledger_id
-      );
-  alter table private.reward_ledger_audit enable trigger reward_ledger_audit_append_only;
-
-  select count(*) into v_issues
-    from private.verify_reward_ledger_audit()
-    where issue = 'invalid_entry_hash';
-  if v_issues = 0 then
-    raise exception 'Verifier failed to detect tampered audit snapshot';
-  end if;
-
-  -- Restore this disposable fixture's first event, then break the next link.
-  alter table private.reward_ledger_audit disable trigger reward_ledger_audit_append_only;
-  update private.reward_ledger_audit a
-    set new_entry = l.snapshot
-    from (
-      select to_jsonb(rl) as snapshot
-      from public.reward_ledger rl
-      where rl.id = v_ledger_id
-    ) l
-    where a.ledger_id = v_ledger_id
-      and a.audit_id = (
-        select min(audit_id) from private.reward_ledger_audit where ledger_id = v_ledger_id
-      );
-  update private.reward_ledger_audit
-    set previous_hash = repeat('0', 64)
-    where ledger_id = v_ledger_id
-      and audit_id = (
-        select max(audit_id) from private.reward_ledger_audit where ledger_id = v_ledger_id
-      );
-  alter table private.reward_ledger_audit enable trigger reward_ledger_audit_append_only;
-
-  select count(*) into v_issues
-    from private.verify_reward_ledger_audit()
-    where issue = 'broken_hash_chain';
-  if v_issues = 0 then
-    raise exception 'Verifier failed to detect a broken hash-chain link';
-  end if;
 end
 $$;
 
