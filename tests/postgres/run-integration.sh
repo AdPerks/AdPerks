@@ -41,6 +41,10 @@ echo "::group::Verify PostgreSQL hash-chain backfill, append, and tamper detecti
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-hash-chain.sql
 echo "::endgroup::"
 
+echo "::group::Run PostgreSQL ledger lifecycle and portfolio reconciliation checks"
+psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-ledger-lifecycle.sql
+echo "::endgroup::"
+
 echo "::group::Run real concurrent reservation transactions"
 set +e
 psql -v ON_ERROR_STOP=1 <<'SQL' > /tmp/adperks-reservation-a.log 2>&1 &
