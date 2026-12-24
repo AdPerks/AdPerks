@@ -136,3 +136,27 @@ test('never creates a reward or bypasses the separate review workflow', async ()
   assert.equal('reward' in calls.candidates[0], false);
   assert.equal('amount' in calls.candidates[0], false);
 });
+
+test('rejects non-finite and non-numeric event timestamps before campaign lookup', async t => {
+  for (const occurredAt of [NaN, Infinity, -Infinity, '1800000000000', null]) {
+    await t.test(String(occurredAt), async () => {
+      const { gateway, calls } = setup({
+        parseEvent: async () => ({ ...validEvent, occurredAt })
+      });
+      const result = await gateway.handle(request());
+      assert.equal(result.status, 400);
+      assert.equal(result.body.code, 'invalid_event');
+      assert.equal(calls.resolved.length, 0);
+      assert.equal(calls.candidates.length, 0);
+    });
+  }
+});
+
+test('returns service unavailable when the trusted clock is invalid', async () => {
+  const { gateway, calls } = setup({ now: () => NaN });
+  const result = await gateway.handle(request());
+  assert.equal(result.status, 503);
+  assert.equal(result.body.code, 'clock_unavailable');
+  assert.equal(calls.resolved.length, 0);
+  assert.equal(calls.candidates.length, 0);
+});
