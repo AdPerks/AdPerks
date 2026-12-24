@@ -8,22 +8,11 @@ alter table public.reward_ledger
     references public.reward_ledger(id),
   add column if not exists idempotency_key text;
 
--- NOT VALID preserves legacy reversal rows while enforcing this rule for every
--- new or changed row. Legacy rows without source attribution remain reviewable.
+-- The INSERT trigger below enforces source/key requirements for new entries.
+-- Avoid a table CHECK constraint here: legacy reversal rows predate source IDs,
+-- and must remain eligible for unrelated lifecycle updates until reconciled.
 alter table public.reward_ledger
   drop constraint if exists reward_ledger_reversal_source_check;
-alter table public.reward_ledger
-  add constraint reward_ledger_reversal_source_check
-  check (
-    (entry_type = 'reversal'
-      and reversal_of_ledger_id is not null
-      and idempotency_key is not null
-      and length(btrim(idempotency_key)) > 0)
-    or
-    (entry_type <> 'reversal'
-      and reversal_of_ledger_id is null
-      and idempotency_key is null)
-  ) not valid;
 
 create unique index if not exists reward_ledger_reversal_idempotency_uidx
   on public.reward_ledger (reversal_of_ledger_id, idempotency_key)
@@ -98,15 +87,9 @@ begin
   -- Campaign reservation trigger runs first (alphabetical trigger ordering),
   -- serializing all writers for this campaign. Then lock the source credit so
   -- partial reversals of the same credit cannot race past the remaining amount.
-  if exists (
-    select 1
-    from public.reward_ledger r
-    where r.entry_type = 'reversal'
-      and r.reversal_of_ledger_id = new.reversal_of_ledger_id
-      and r.idempotency_key = new.idempotency_key
-  ) then
-    -- A retried request is a no-op. No ledger or audit row is appended.
-    return null;
+  new.idempotency_key := btrim(new.idempotency_key);
+  if length(new.idempotency_key) > 128 then
+    raise exception 'Reversal idempotency keys must not exceed 128 characters';
   end if;
 
   select *
@@ -122,6 +105,19 @@ begin
     or v_source.currency is distinct from new.currency
     or v_source.status not in ('pending', 'available', 'paid') then
     raise exception 'Reversal source must be an active credit for the same user, campaign, and currency';
+  end if;
+
+  -- Locking the source first serializes retries and distinct partial reversals.
+  -- Check the idempotency key after the lock so a concurrent retry sees the
+  -- committed first request and becomes a no-op.
+  if exists (
+    select 1
+    from public.reward_ledger r
+    where r.entry_type = 'reversal'
+      and r.reversal_of_ledger_id = new.reversal_of_ledger_id
+      and r.idempotency_key = new.idempotency_key
+  ) then
+    return null;
   end if;
 
   select coalesce(sum(r.amount), 0)
