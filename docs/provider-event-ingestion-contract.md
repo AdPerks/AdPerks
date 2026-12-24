@@ -44,6 +44,14 @@ The configuration RPCs deliberately do not accept an enablement parameter. Every
 
 Every incoming event rechecks campaign state, funding, member-pool availability, reward configuration, and start/end dates while holding row locks on the mapped placement and campaign. Tests cover paused and draft campaigns, depleted sponsor budget, empty member pool, zero reward, future start dates, and expired campaigns. These checks persist evidence only as pending review and never create reward credits.
 
+## Configuration audit integrity and concurrency
+
+Provider configuration audit entries now form a per-provider SHA-256 chain. Each entry commits to its actor, provider, placement, action, reason, before/after state, timestamp, and previous hash. The admin-only verifier detects broken links and modified payloads. The chain is tamper-evident; a database owner capable of rewriting the entire history could still recompute it, so independent external anchoring would be needed for stronger assurance.
+
+Administrative changes serialize per provider before capturing their before-state. Provider and placement row locks coordinate those changes with the ingestion transaction's shared locks. Disposable PostgreSQL tests race policy revocation and placement remapping against event ingestion and require the incoming event to be rejected after the admin change commits. The tests finish with all fixture providers and placements disabled.
+
+Database-role tests verify that anonymous and service roles cannot read the audit table or execute admin configuration functions, and that audit verification requires the admin claim. The test suite checks actual PostgreSQL role grants as well as JWT claims.
+
 ## Explicit non-goals
 
 This contract does not select an ad provider, define a provider-specific webhook schema, create or deploy a public endpoint, populate provider configuration, or enable rewards. The new database migration and RPC adapters are not applied to production. Provider-specific authentication and event parsing still require the selected provider's official technical documentation and policy review.
