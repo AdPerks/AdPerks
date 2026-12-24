@@ -1516,6 +1516,12 @@ refreshCampaignsButton?.addEventListener('click', () => void loadAdminCampaigns(
 function setSignedIn(user) {
   if (!authForm || !accountView) return;
   const signedIn = Boolean(user);
+  // Release a claim button held by a request from the previous account.
+  // The old request's finally block is intentionally prevented from changing
+  // controls after the active account/request version has changed.
+  if (sponsorClaimButton && (!signedIn || signedInMember?.id !== user?.id)) {
+    sponsorClaimButton.disabled = false;
+  }
   setAdminVisibility(user);
   authForm.hidden = signedIn;
   accountView.hidden = !signedIn;
