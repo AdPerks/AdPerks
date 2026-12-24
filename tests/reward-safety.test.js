@@ -78,3 +78,13 @@ test('every write to an active campaign rechecks funding and allocation invarian
   assert.match(migration, /Only an authorized AdPerks administrator can activate a campaign/);
   assert.doesNotMatch(migration, /new\.status = 'active' and \(tg_op = 'INSERT'/);
 });
+
+
+test('preview mode database guard blocks all sponsor funding writes', () => {
+  assert.match(migration, /raise exception 'Sponsor funding writes are disabled in preview mode'/);
+});
+
+test('preview mode database guard blocks campaign activation and verified reward credits', () => {
+  assert.match(migration, /raise exception 'Campaign activation is disabled in preview mode'/);
+  assert.match(migration, /raise exception 'Campaign view verification and reward credits are disabled in preview mode'/);
+});
