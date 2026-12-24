@@ -53,7 +53,7 @@ test('rejects an oversized declared content length before reading the body', asy
       reads++;
       controller.enqueue(new Uint8Array([1]));
     }
-  });
+  }, { highWaterMark: 0 });
   const handler = createProviderWebhookHandler({
     gateway: { handle: async () => { throw new Error('gateway must not run'); } },
     maxBodyBytes: 4
