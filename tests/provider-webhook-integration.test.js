@@ -75,6 +75,7 @@ test('HTTP adapter and gateway integrate: valid signed event becomes a review ca
   assert.deepEqual(calls.persisted[0], {
     providerName: 'integration-fixture',
     providerEventId: 'integration-event-001',
+    placementRef: 'server-configured-placement',
     campaignId: 'server-campaign-001',
     eventType: 'impression',
     occurredAt: now - 1_000,
