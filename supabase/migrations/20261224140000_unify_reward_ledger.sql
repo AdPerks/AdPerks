@@ -96,6 +96,16 @@ begin
     raise exception 'Only an authorized AdPerks administrator can confirm sponsor funding';
   end if;
 
+  -- Serialize concurrent confirmations for the same campaign before summing.
+  perform 1
+    from public.campaigns
+    where id = new.campaign_id
+    for update;
+
+  if not found then
+    raise exception 'Campaign not found while synchronizing confirmed sponsor funding';
+  end if;
+
   select coalesce(sum(sf.amount), 0)
     into confirmed_total
     from public.sponsor_funding as sf
@@ -108,10 +118,6 @@ begin
         reward_pool = round(confirmed_total * 0.40, 2),
         platform_pool = confirmed_total - round(confirmed_total * 0.40, 2)
     where id = new.campaign_id;
-
-  if not found then
-    raise exception 'Campaign not found while synchronizing confirmed sponsor funding';
-  end if;
 
   return null;
 end;
