@@ -83,6 +83,8 @@ begin
 end;
 $function$;
 
+revoke all on function public.apply_confirmed_sponsor_funding() from public, anon, authenticated, service_role;
+
 -- Synchronize campaign totals only after the funding row is confirmed and visible
 -- to the transaction. This keeps active-campaign funding checks race-safe.
 create or replace function public.sync_confirmed_sponsor_funding_to_campaign()
@@ -124,6 +126,8 @@ begin
   return null;
 end;
 $function$;
+
+revoke all on function public.sync_confirmed_sponsor_funding_to_campaign() from public, anon, authenticated, service_role;
 
 drop trigger if exists sponsor_funding_apply_confirmed on public.sponsor_funding;
 create trigger sponsor_funding_apply_confirmed
@@ -190,6 +194,8 @@ begin
   return new;
 end;
 $function$;
+
+revoke all on function public.guard_campaign_activation() from public, anon, authenticated, service_role;
 
 -- Keep the privileged review implementation outside the exposed public API schema
 -- from the moment this migration is applied.
