@@ -575,6 +575,19 @@ async function loadSponsorApplications() {
       (application.website ? ' · Website: ' + String(application.website) : '');
     const actions = document.createElement('div');
     actions.className = 'application-actions';
+    const followUpLink = document.createElement('a');
+    followUpLink.className = 'admin-action';
+    followUpLink.href = 'mailto:' + encodeURIComponent(String(application.email || '')) +
+      '?subject=' + encodeURIComponent('AdPerks partnership inquiry: ' + String(application.business_name || '')) +
+      '&body=' + encodeURIComponent(
+        'Hello ' + String(application.contact_name || '') + ',\\n\\n' +
+        'Thank you for sharing your organization’s campaign proposal with AdPerks. We are following up to clarify the campaign objectives, proposed timeline, deliverables, and any applicable terms.\\n\\n' +
+        'No campaign is approved or activated, and no payment is requested or accepted through this email. Any partnership would be subject to review and a written agreement.\\n\\n' +
+        'Regards,\\nAdPerks Partnerships'
+      );
+    followUpLink.textContent = 'Prepare follow-up email';
+    followUpLink.setAttribute('aria-label', 'Prepare a follow-up email to ' + String(application.business_name || 'sponsor'));
+    actions.append(followUpLink);
     [['under_review','Mark under review'],['approved','Approve'],['rejected','Reject']].forEach(([value,label]) => {
       const button = document.createElement('button');
       button.type = 'button';
