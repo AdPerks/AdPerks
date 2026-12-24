@@ -21,6 +21,9 @@ test('sponsor ownership cannot be created directly by public client roles', () =
   assert.match(migration, /revoke insert on table public\.sponsors from anon, authenticated/);
   assert.match(migration, /grant execute on function public\.claim_my_approved_sponsor_applications\(\) to authenticated/);
   assert.match(migration, /set search_path = ''/);
+  assert.match(migration, /create or replace function private\\.claim_my_approved_sponsor_applications/);
+  assert.match(migration, /security invoker/);
+  assert.match(migration, /create schema if not exists private/);
 });
 
 test('account UI offers the explicit sponsor claim action without auto-claiming', () => {
