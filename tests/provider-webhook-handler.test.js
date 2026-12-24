@@ -46,6 +46,70 @@ test('returns gateway method and content-type rejections as HTTP responses', asy
   assert.equal((await mediaResponse.json()).code, 'unsupported_media_type');
 });
 
+test('rejects an oversized declared content length before reading the body', async () => {
+  let reads = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      reads++;
+      controller.enqueue(new Uint8Array([1]));
+    }
+  });
+  const handler = createProviderWebhookHandler({
+    gateway: { handle: async () => { throw new Error('gateway must not run'); } },
+    maxBodyBytes: 4
+  });
+  const request = new Request('https://example.test/hook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'content-length': '5' },
+    body,
+    duplex: 'half'
+  });
+  const response = await handler(request);
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).code, 'payload_too_large');
+  assert.equal(reads, 0);
+});
+
+test('bounds chunked bodies without relying on content-length and cancels overflow', async () => {
+  let cancelled = false;
+  let gatewayCalls = 0;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array([1, 2, 3]));
+      controller.enqueue(new Uint8Array([4, 5, 6]));
+    },
+    cancel() { cancelled = true; }
+  });
+  const handler = createProviderWebhookHandler({
+    gateway: { handle: async () => { gatewayCalls++; return { status: 202, body: { ok: true } }; } },
+    maxBodyBytes: 5
+  });
+  const request = new Request('https://example.test/hook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body,
+    duplex: 'half'
+  });
+  const response = await handler(request);
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).code, 'payload_too_large');
+  assert.equal(cancelled, true);
+  assert.equal(gatewayCalls, 0);
+});
+
+test('rejects malformed content length and invalid handler limits', async () => {
+  assert.throws(() => createProviderWebhookHandler({ gateway: { handle() {} }, maxBodyBytes: 0 }), /maxBodyBytes/);
+  const handler = createProviderWebhookHandler({ gateway: { handle: async () => ({ status: 200, body: { ok: true } }) } });
+  const request = new Request('https://example.test/hook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'content-length': 'invalid' },
+    body: '{}'
+  });
+  const response = await handler(request);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, 'invalid_content_length');
+});
+
 test('fails closed when the gateway throws and rejects invalid construction', async () => {
   assert.throws(() => createProviderWebhookHandler(), /gateway\.handle/);
   const handler = createProviderWebhookHandler({
@@ -55,5 +119,5 @@ test('fails closed when the gateway throws and rejects invalid construction', as
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
   }));
   assert.equal(response.status, 503);
-  assert.equal((await response.json()).code, 'gateway_unavailable');
+  assert((await response.json()).code === 'gateway_unavailable');
 });
