@@ -122,6 +122,26 @@ test('oversized event identifiers and references are rejected before campaign lo
   }
 });
 
+test('non-canonical whitespace in provider identifiers is rejected before lookup', async t => {
+  const cases = [
+    { ...event, eventId: ' integration-event-001' },
+    { ...event, eventId: 'integration-event-001 ' },
+    { ...event, placementRef: ' server-configured-placement' },
+    { ...event, eventType: 'impression ' }
+  ];
+  for (const payload of cases) {
+    await t.test('rejects whitespace-padded identifier', async () => {
+      const { handler, calls } = createHarness();
+      const response = await handler(request(payload));
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).code, 'invalid_event');
+      assert.equal(calls.resolved.length, 0);
+      assert.equal(calls.persisted.length, 0);
+      assert.equal(calls.rewardWrites, 0);
+    });
+  }
+});
+
 test('inactive, unfunded, or policy-ineligible campaign is acknowledged without persistence', async t => {
   for (const campaign of [
     { id: 'campaign-a', status: 'paused', funded: true, providerEligible: true },
