@@ -26,6 +26,12 @@ jobs:
           package-manager-cache: false
       - name: Validate all tracked JavaScript syntax
         run: git ls-files -z '*.js' | xargs -0 -r -n1 node --check
+      - name: Install isolated browser test tooling
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx --no-install playwright install --with-deps chromium
+      - name: Run member, sponsor, and admin browser journeys
+        run: node tests/e2e/browser-journeys.mjs
       - name: Run reward and funding safety contract tests
         run: node --test tests/*.test.js
       - name: Verify required site files
