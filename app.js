@@ -1468,16 +1468,11 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
   const memberPool = number('#campaign-member-pool');
   const platformPool = number('#campaign-platform-pool');
   const rewardPerView = number('#campaign-reward-per-view');
-  const campaignStatusValue = 'draft';
   const expectedMemberPool = Math.round((sponsorBudget * 40) + Number.EPSILON) / 100;
   const expectedPlatformPool = Math.round((sponsorBudget - expectedMemberPool) * 100) / 100;
   if (![sponsorBudget, memberPool, platformPool, rewardPerView].every(Number.isFinite) ||
       sponsorBudget < 0 || rewardPerView < 0 || memberPool !== expectedMemberPool || platformPool !== expectedPlatformPool) {
     setCampaignFormStatus('Allocation must be exactly 40% for members and 60% for AdPerks, with a valid non-negative reward rate.', true);
-    return;
-  }
-  if (campaignStatusValue === 'active' && (rewardPerView <= 0 || rewardPerView > memberPool)) {
-    setCampaignFormStatus('An active campaign needs a positive reward per verified view that does not exceed the member pool.', true);
     return;
   }
   const title = document.querySelector('#campaign-title').value.trim();
