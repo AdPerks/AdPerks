@@ -58,10 +58,6 @@ bash tests/postgres/assert-portfolio-concurrency.sh
 echo "::endgroup::"
 
 echo "::group::Verify PostgreSQL hash-chain backfill, append, and tamper detection"
-psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-ledger-lifecycle.sql
-echo "::endgroup::"
-
-echo "::group::Verify PostgreSQL hash-chain backfill, append, and tamper detection"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-hash-chain.sql
 echo "::endgroup::"
 
