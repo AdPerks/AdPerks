@@ -3,7 +3,7 @@
 
 begin;
 
--- Avoid the deprecated auth.role() helper in new audit records.
+-- Store the trusted JWT role claim with the database role as a fallback.
 create or replace function private.capture_reward_ledger_audit()
 returns trigger
 language plpgsql
