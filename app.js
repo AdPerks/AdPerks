@@ -549,6 +549,19 @@ async function loadSponsorApplications() {
     if (adminStatus) adminStatus.textContent = 'No applications found.';
     return;
   }
+  const { data: activityRows, error: activityError } = await supabase
+    .from('sponsor_application_activity')
+    .select('application_id,event_type,old_status,new_status,occurred_at')
+    .in('application_id', data.map((application) => application.id))
+    .order('occurred_at', { ascending: false });
+  const activityByApplication = new Map();
+  if (!activityError) {
+    (activityRows || []).forEach((entry) => {
+      if (!activityByApplication.has(entry.application_id)) activityByApplication.set(entry.application_id, []);
+      activityByApplication.get(entry.application_id).push(entry);
+    });
+  }
+
   const fragment = document.createDocumentFragment();
   data.forEach((application) => {
     const card = document.createElement('article');
@@ -596,7 +609,32 @@ async function loadSponsorApplications() {
       button.addEventListener('click', () => updateSponsorStatus(application.id, value, button));
       actions.append(button);
     });
-    card.append(heading, contact, goal, description, details, actions);
+    const history = document.createElement('div');
+    history.className = 'sponsor-application-history';
+    const historyTitle = document.createElement('strong');
+    historyTitle.textContent = 'Activity history';
+    history.append(historyTitle);
+    const events = activityByApplication.get(application.id) || [];
+    if (activityError) {
+      const unavailable = document.createElement('p');
+      unavailable.textContent = 'Activity history is unavailable. Run the sponsor activity history SQL migration.';
+      history.append(unavailable);
+    } else if (!events.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No activity recorded yet.';
+      history.append(empty);
+    } else {
+      events.forEach((entry) => {
+        const event = document.createElement('p');
+        const label = entry.event_type === 'submitted'
+          ? 'Application submitted'
+          : 'Status changed: ' + String(entry.old_status || 'unknown').replace(/_/g, ' ') +
+            ' → ' + String(entry.new_status || '').replace(/_/g, ' ');
+        event.textContent = label + ' · ' + new Date(entry.occurred_at).toLocaleString('en-PH');
+        history.append(event);
+      });
+    }
+    card.append(heading, contact, goal, description, details, history, actions);
     fragment.append(card);
   });
   sponsorApplicationsList.replaceChildren(fragment);
