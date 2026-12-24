@@ -259,6 +259,7 @@
               </div>
               <form id="campaign-admin-form" class="campaign-admin-form">
                 <input id="campaign-id" type="hidden">
+                <label>Sponsor profile<select id="campaign-sponsor" required><option value="">Loading sponsor profiles…</option></select></label>
                 <label>Campaign title<input id="campaign-title" type="text" maxlength="160" required placeholder="Campaign name"></label>
                 <label>Description<textarea id="campaign-description" rows="3" maxlength="3000" placeholder="Explain the campaign and its terms"></textarea></label>
                 <div class="campaign-form-grid">
@@ -266,7 +267,7 @@
                   <label>Member pool (PHP · 40%)<input id="campaign-member-pool" type="number" min="0" step="0.01" value="0" readonly required></label>
                   <label>AdPerks pool (PHP · 60%)<input id="campaign-platform-pool" type="number" min="0" step="0.01" value="0" readonly required></label>
                   <label>Reward per verified view (PHP)<input id="campaign-reward-per-view" type="number" min="0" max="1000000" step="0.01" value="0.00" required><small>Set a positive amount before activating. Rewards are recorded as pending only after provider evidence is independently verified.</small></label>
-                  <label>Status<select id="campaign-status"><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
+                  <label>Campaign status<input type="text" value="Draft only — use lifecycle controls below" readonly></label>
                   <label>Start date (optional)<input id="campaign-starts" type="datetime-local"></label>
                   <label>End date (optional)<input id="campaign-ends" type="datetime-local"></label>
                 </div>
