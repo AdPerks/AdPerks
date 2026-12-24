@@ -101,6 +101,9 @@ const memberProfileForm = document.querySelector('#member-profile-form');
 const memberDisplayNameInput = document.querySelector('#member-display-name');
 const memberProfileSave = document.querySelector('#member-profile-save');
 const memberProfileStatus = document.querySelector('#member-profile-status');
+const sponsorClaimButton = document.querySelector('#sponsor-claim-button');
+const sponsorClaimStatus = document.querySelector('#sponsor-claim-status');
+const sponsorClaimList = document.querySelector('#sponsor-claim-list');
 let signedInMember = null;
 
 function addEmptyMessage(container, message) {
@@ -133,9 +136,43 @@ async function loadAllMemberRewardRows(userId) {
   return { data: rows, error: null };
 }
 
+async function claimApprovedSponsorApplications() {
+  if (!signedInMember || !sponsorClaimButton || !sponsorClaimStatus || !sponsorClaimList) return;
+  sponsorClaimButton.disabled = true;
+  sponsorClaimStatus.textContent = 'Checking your verified email and approved sponsor applications…';
+  sponsorClaimStatus.classList.remove('is-error');
+  sponsorClaimList.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc('claim_my_approved_sponsor_applications');
+    if (error) throw error;
+    const profiles = data || [];
+    if (!profiles.length) {
+      sponsorClaimStatus.textContent = 'No claimable approved application was found for your verified account email.';
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    profiles.forEach((profile) => {
+      const item = document.createElement('p');
+      item.className = 'application-meta';
+      item.textContent = String(profile.business_name || 'Sponsor') + ' · Sponsor profile linked';
+      fragment.append(item);
+    });
+    sponsorClaimList.replaceChildren(fragment);
+    sponsorClaimStatus.textContent = profiles.length + ' approved sponsor profile(s) linked to this account. This does not approve or fund a campaign.';
+  } catch (error) {
+    console.error('Sponsor claim failed:', error);
+    sponsorClaimStatus.textContent = error.message || 'Could not claim the approved sponsor application.';
+    sponsorClaimStatus.classList.add('is-error');
+  } finally {
+    sponsorClaimButton.disabled = false;
+  }
+}
+sponsorClaimButton?.addEventListener('click', () => void claimApprovedSponsorApplications());
+
 async function loadMemberDashboard(user) {
   if (!user) return;
   signedInMember = user;
+  if (sponsorClaimStatus) sponsorClaimStatus.textContent = 'Use the button to check for approved applications submitted with your verified account email.';
   if (memberDisplayNameInput) memberDisplayNameInput.value = user.user_metadata?.display_name || user.email?.split('@')[0] || '';
   addEmptyMessage(campaignList, 'Loading active campaigns…');
   addEmptyMessage(activityList, 'Loading your activity…');
@@ -1189,6 +1226,8 @@ function setSignedIn(user) {
     }
   } else {
     accountEmail.textContent = '';
+    if (sponsorClaimList) sponsorClaimList.replaceChildren();
+    if (sponsorClaimStatus) sponsorClaimStatus.textContent = 'Sign in to claim an approved sponsor application.';
     if (rewardBalance) rewardBalance.textContent = '₱0.00';
     if (verifiedViews) verifiedViews.textContent = '0';
     if (campaignCount) campaignCount.textContent = '0';
