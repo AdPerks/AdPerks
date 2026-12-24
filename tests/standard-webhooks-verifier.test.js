@@ -91,7 +91,9 @@ test('supports overlapping v1 signatures during secret rotation', async () => {
 });
 
 test('validates secret, clock, tolerance, and Web Crypto configuration', () => {
-  for (const invalid of ['', 'secret', 'whsec_', 'whsec_YQ==', 'whsec_%%%']) {
+  const weakSecret = 'whsec_' + btoa(String.fromCharCode(...new Uint8Array(16)));
+  const oversizedSecret = 'whsec_' + btoa(String.fromCharCode(...new Uint8Array(65)));
+  for (const invalid of ['', 'secret', 'whsec_', 'whsec_YQ==', 'whsec_%%%', weakSecret, oversizedSecret]) {
     assert.throws(() => createStandardWebhookVerifier({ secret: invalid }), /secret|base64|bytes/i);
   }
   assert.throws(() => createStandardWebhookVerifier({ secret, toleranceSeconds: -1 }), /toleranceSeconds/);
