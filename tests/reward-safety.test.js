@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const migration = readFileSync(
+  new URL('../supabase/migrations/20261224140000_unify_reward_ledger.sql', import.meta.url),
+  'utf8'
+);
+
+test('campaign form enforces the 40/60 allocation and valid per-view reward', () => {
+  assert.match(app, /sponsorBudget\s*\*\s*40/);
+  assert.match(app, /sponsorBudget\s*-\s*expectedMemberPool/);
+  assert.match(app, /rewardPerView\s*<=\s*0\s*\|\|\s*rewardPerView\s*>\s*memberPool/);
+  assert.match(app, /reward_per_view:\s*rewardPerView/);
+  assert.doesNotMatch(app, /reward_per_view:\s*0\s*,/);
+});
+
+test('funding confirmation is admin-only, pending-first, and immutable after confirmation', () => {
+  assert.match(migration, /auth\.jwt\(\).*?app_metadata.*?role.*?admin/s);
+  assert.match(migration, /new\.status\s*=\s*'confirmed'[\s\S]*?Funding must be created as pending/);
+  assert.match(migration, /old\.status\s*=\s*'confirmed'[\s\S]*?Confirmed funding records are immutable/);
+  assert.match(migration, /verification_method[\s\S]*?verification_note/);
+  assert.match(migration, /reward_pool\s*=\s*member_amount/);
+});
+
+test('campaign activation requires real confirmed funding and complete campaign terms', () => {
+  assert.match(migration, /new\.status\s*=\s*'active'/);
+  assert.match(migration, /confirmed_total\s*<\s*new\.sponsor_budget/);
+  assert.match(migration, /new\.reward_per_view\s*<=\s*0/);
+  assert.match(migration, /new\.ends_at\s*<=\s*new\.starts_at/);
+  assert.match(migration, /round\(new\.sponsor_budget\s*\*\s*0\.40,\s*2\)/);
+});
+
+test('view verification requires provider evidence, active campaign, and available member funds', () => {
+  assert.match(migration, /provider_event_id/);
+  assert.match(migration, /provider_name/);
+  assert.match(migration, /verification_source/);
+  assert.match(migration, /verification_reference/);
+  assert.match(migration, /where id = v_view\.campaign_id[\s\S]*?and status = 'active'/);
+  assert.match(migration, /v_reserved\s*\+\s*v_reward_per_view\s*>\s*v_member_pool/);
+  assert.match(migration, /'credit',\s*v_reward_per_view,\s*v_currency,\s*'pending'/);
+});
+
+test('legacy reward-writing RPC is not executable by client or service roles', () => {
+  assert.match(
+    migration,
+    /revoke execute on function public\.record_verified_ad_view\(uuid, uuid, text\)[\s\S]*?from public, anon, authenticated, service_role/
+  );
+});
