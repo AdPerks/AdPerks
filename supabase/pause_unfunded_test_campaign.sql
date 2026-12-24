@@ -9,8 +9,8 @@ declare
   target_id uuid;
   candidate_count integer;
 begin
-  select count(*), min(c.id)
-    into candidate_count, target_id
+  select count(*)
+    into candidate_count
     from public.campaigns as c
    where c.title = 'Test'
      and c.status = 'active'
@@ -21,6 +21,21 @@ begin
         where sf.campaign_id = c.id
           and sf.status = 'confirmed'
      );
+
+  if candidate_count = 1 then
+    select c.id
+      into target_id
+      from public.campaigns as c
+     where c.title = 'Test'
+       and c.status = 'active'
+       and c.sponsor_budget = 5000
+       and not exists (
+         select 1
+           from public.sponsor_funding as sf
+          where sf.campaign_id = c.id
+            and sf.status = 'confirmed'
+       );
+  end if;
 
   if candidate_count = 1 then
     update public.campaigns
