@@ -147,7 +147,9 @@ async function loadAllMemberRewardRows(userId) {
 }
 
 async function claimApprovedSponsorApplications() {
-  if (!signedInMember || !sponsorClaimButton || !sponsorClaimStatus || !sponsorClaimList) return;
+  const user = signedInMember;
+  const requestVersion = dashboardRequestVersion;
+  if (!user || !sponsorClaimButton || !sponsorClaimStatus || !sponsorClaimList) return;
   sponsorClaimButton.disabled = true;
   sponsorClaimStatus.textContent = 'Checking your verified email and approved sponsor applications…';
   sponsorClaimStatus.classList.remove('is-error');
@@ -155,6 +157,9 @@ async function claimApprovedSponsorApplications() {
   try {
     const { data, error } = await supabase.rpc('claim_my_approved_sponsor_applications');
     if (error) throw error;
+    // A claim response belongs only to the account that initiated it.
+    // Ignore it if the user signed out or another account became active.
+    if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== user.id) return;
     const profiles = data || [];
     if (!profiles.length) {
       sponsorClaimStatus.textContent = 'No claimable approved application was found for your verified account email.';
@@ -169,13 +174,16 @@ async function claimApprovedSponsorApplications() {
     });
     sponsorClaimList.replaceChildren(fragment);
     sponsorClaimStatus.textContent = profiles.length + ' approved sponsor profile(s) linked to this account. This does not approve or fund a campaign.';
-    await loadSponsorWorkspace(signedInMember);
+    await loadSponsorWorkspace(user, requestVersion);
   } catch (error) {
+    if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== user.id) return;
     console.error('Sponsor claim failed:', error);
     sponsorClaimStatus.textContent = error.message || 'Could not claim the approved sponsor application.';
     sponsorClaimStatus.classList.add('is-error');
   } finally {
-    sponsorClaimButton.disabled = false;
+    if (requestVersion === dashboardRequestVersion && signedInMember?.id === user.id) {
+      sponsorClaimButton.disabled = false;
+    }
   }
 }
 sponsorClaimButton?.addEventListener('click', () => void claimApprovedSponsorApplications());
