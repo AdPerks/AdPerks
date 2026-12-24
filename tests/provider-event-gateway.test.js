@@ -116,6 +116,7 @@ test('persists only normalized server-mapped evidence and never client reward am
   assert.deepEqual(calls.candidates[0], {
     providerName: 'test-provider',
     providerEventId: 'evt-123',
+    placementRef: 'placement-abc',
     campaignId: 'server-mapped-campaign',
     eventType: 'impression',
     occurredAt: now - 1_000,
