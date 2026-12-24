@@ -54,8 +54,16 @@ echo "::group::Apply audited provider configuration migration"
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225020000_audit_provider_configuration.sql
 echo "::endgroup::"
 
+echo "::group::Apply provider configuration audit hash-chain migration"
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225030000_hash_provider_configuration_audit.sql
+echo "::endgroup::"
+
 echo "::group::Verify admin provider configuration and immutable audit history"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-provider-configuration-audit.sql
+echo "::endgroup::"
+
+echo "::group::Verify provider audit hash integrity and role boundaries"
+psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-provider-audit-integrity.sql
 echo "::endgroup::"
 
 echo "::group::Verify provider event persistence, placement mapping, and idempotency"
@@ -64,6 +72,10 @@ echo "::endgroup::"
 
 echo "::group::Verify concurrent provider event deduplication"
 bash tests/postgres/assert-provider-event-concurrency.sh
+echo "::endgroup::"
+
+echo "::group::Verify concurrent provider configuration changes versus ingestion"
+bash tests/postgres/assert-provider-config-ingestion-concurrency.sh
 echo "::endgroup::"
 
 echo "::group::Run PostgreSQL ledger lifecycle checks"
