@@ -67,18 +67,27 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
-  v_admin_role text;
+  total_budget numeric(14,2);
+  member_amount numeric(14,2);
 begin
   if (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin' then
     raise exception 'Only an authorized AdPerks administrator can confirm sponsor funding';
   end if;
 
-  if tg_op = 'UPDATE' and old.status = 'confirmed' then
-    if new.status <> old.status
-      or new.amount <> old.amount
-      or new.campaign_id <> old.campaign_id
+  if tg_op = 'INSERT' then
+    if new.status = 'confirmed' then
+      raise exception 'Sponsor funding must be created as pending and independently verified before confirmation';
+    end if;
+    new.updated_at := now();
+    return new;
+  end if;
+
+  if old.status = 'confirmed' then
+    if new.status is distinct from old.status
+      or new.amount is distinct from old.amount
+      or new.campaign_id is distinct from old.campaign_id
       or new.payment_reference is distinct from old.payment_reference
       or new.payment_provider is distinct from old.payment_provider then
       raise exception 'Confirmed funding records are immutable; use a separate refund/reconciliation process';
@@ -86,28 +95,37 @@ begin
     return new;
   end if;
 
-  if new.status = 'confirmed' and (tg_op = 'INSERT' or old.status <> 'confirmed') then
-    if new.payment_provider is null or new.payment_reference is null then
-      raise exception 'A verified provider and payment reference are required';
+  if new.status = 'confirmed' then
+    if old.status <> 'pending' then
+      raise exception 'Only pending sponsor funding can be confirmed';
     end if;
-    new.received_at := coalesce(new.received_at, now());
-    new.confirmed_by := auth.uid();
+    if new.payment_provider is null or length(btrim(new.payment_provider)) < 2
+      or new.payment_reference is null or length(btrim(new.payment_reference)) < 4 then
+      raise exception 'A real provider and exact payment reference are required';
+    end if;
 
     update public.campaigns
-      set sponsor_budget = sponsor_budget + new.amount,
-          member_pool = member_pool + round(new.amount * 0.15, 2),
-          platform_pool = platform_pool + (new.amount - round(new.amount * 0.15, 2)),
-          updated_at = now()
-      where id = new.campaign_id;
+      set sponsor_budget = coalesce(sponsor_budget, 0) + new.amount
+      where id = new.campaign_id
+      returning sponsor_budget into total_budget;
     if not found then
       raise exception 'Campaign not found';
     end if;
+
+    member_amount := round(total_budget * 0.40, 2);
+    update public.campaigns
+      set member_pool = member_amount,
+          platform_pool = total_budget - member_amount
+      where id = new.campaign_id;
+
+    new.received_at := coalesce(new.received_at, now());
+    new.confirmed_by := auth.uid();
   end if;
 
   new.updated_at := now();
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists sponsor_funding_apply_confirmed on public.sponsor_funding;
 create trigger sponsor_funding_apply_confirmed
@@ -119,9 +137,9 @@ revoke all on function public.apply_confirmed_sponsor_funding() from public, ano
 comment on table public.sponsor_funding is
   'Administrative record of sponsor funding. Confirmation must follow independent settlement verification; no payment processing is performed here.';
 comment on column public.campaigns.member_pool is
-  '15 percent of confirmed sponsor funds allocated to the member reward pool; not a payout promise.';
+  '40 percent of confirmed sponsor funds allocated to the member reward pool; not a payout promise.';
 comment on column public.campaigns.platform_pool is
-  'Remaining 85 percent of confirmed sponsor funds allocated to the platform.';
+  '60 percent of confirmed sponsor funds allocated to the platform.';
 
 commit;
 
