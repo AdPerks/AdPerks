@@ -55,10 +55,10 @@ test('account changes release submit buttons held by stale in-flight requests', 
 });
 
 test('losing admin access clears privileged dashboard records and cached selections', () => {
-  const start = app.indexOf('function setAdminVisibility(user)');
+  const start = app.indexOf('function setAdminVisibility(user, clearCachedData = false)');
   const end = app.indexOf('\nasync function loadSponsorApplications', start);
   const body = app.slice(start, end);
-  assert.match(body, /if \(!allowed\)/);
+  assert.match(body, /if \(!allowed \|\| clearCachedData\)/);
   for (const panel of ['sponsorApplicationsList', 'campaignViewsList', 'campaignAdminList', 'fundingList']) {
     assert.match(body, new RegExp(panel + '\\?\\.replaceChildren'));
   }
@@ -95,8 +95,8 @@ test('switching between administrator accounts clears the previous account cache
   for (const element of ['sponsorApplicationsList', 'campaignViewsList', 'campaignAdminList', 'fundingList']) {
     assert.match(visibility, new RegExp(element + '\\?\\.replaceChildren\\(\\)'));
   }
-  assert.match(visibility, /adminCampaignRows = \\[\\]/);
-  assert.match(visibility, /adminSponsorProfiles = \\[\\]/);
+  assert.match(visibility, /adminCampaignRows = \[\]/);
+  assert.match(visibility, /adminSponsorProfiles = \[\]/);
   const signInStart = app.indexOf('function setSignedIn(user)');
   const signInEnd = app.indexOf('\nfunction setAuthMode', signInStart);
   const signIn = app.slice(signInStart, signInEnd);
