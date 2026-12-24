@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - name: Validate application JavaScript syntax
         run: node --check app.js
+      - name: Run reward and funding safety contract tests
+        run: node --test tests/*.test.js
       - name: Verify required site files
         run: |
           test -s index.html
