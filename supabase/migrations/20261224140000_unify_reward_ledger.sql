@@ -24,7 +24,9 @@ begin
   end if;
 
   if old.status = 'confirmed' then
-    if new.status is distinct from old.status
+    if new.id is distinct from old.id
+      or new.created_at is distinct from old.created_at
+      or new.status is distinct from old.status
       or new.amount is distinct from old.amount
       or new.currency is distinct from old.currency
       or new.campaign_id is distinct from old.campaign_id
