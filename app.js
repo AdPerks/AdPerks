@@ -1574,10 +1574,11 @@ function setSignedIn(user) {
   if (!authForm || !accountView) return;
   const signedIn = Boolean(user);
   const accountChanged = !signedIn || signedInMember?.id !== user?.id;
-  if (accountChanged) {
-    adminRequestVersion += 1;
-    // Release controls held by requests from the previous account.
-    // Their stale finally blocks must not mutate the new account's UI.
+  const adminAccessChanged = signedIn && isAdPerksAdmin(signedInMember) !== isAdPerksAdmin(user);
+  if (accountChanged || adminAccessChanged) adminRequestVersion += 1;
+  if (accountChanged || (adminAccessChanged && !isAdPerksAdmin(user))) {
+    // Release controls held by requests from the previous account or a
+    // privileged session that has just lost administrator access.
     if (sponsorClaimButton) sponsorClaimButton.disabled = false;
     if (sponsorCampaignSave) {
       sponsorCampaignSave.disabled = false;
@@ -1597,14 +1598,17 @@ function setSignedIn(user) {
   accountView.hidden = !signedIn;
 
   if (signedIn) {
+    signedInMember = user;
     accountEmail.textContent = user.email || 'Signed-in account';
     if (memberName) memberName.textContent = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Member';
     if (memberDisplayNameInput) memberDisplayNameInput.value = user.user_metadata?.display_name || user.email?.split('@')[0] || '';
-    // TOKEN_REFRESHED and other same-account auth events must not invalidate
-    // active form requests or leave their submit buttons disabled.
-    if (!accountChanged) return;
-    showMessage('Login successful. Your AdPerks account is connected.');
-    void loadMemberDashboard(user);
+    // Same-account token refreshes keep active requests intact. A role change
+    // still invalidates privileged requests and reloads the admin workspace.
+    if (!accountChanged && !adminAccessChanged) return;
+    if (accountChanged) {
+      showMessage('Login successful. Your AdPerks account is connected.');
+      void loadMemberDashboard(user);
+    }
     if (isAdPerksAdmin(user)) {
       void loadSponsorApplications();
       void loadAdminCampaigns();
