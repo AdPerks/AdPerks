@@ -1,0 +1,53 @@
+name: AdPerks quality checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, fix/unified-reward-ledger]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Application and migration checks
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate all tracked JavaScript syntax
+        run: git ls-files -z '*.js' | xargs -0 -r -n1 node --check
+      - name: Install isolated browser test tooling
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx --no-install playwright install --with-deps chromium
+      - name: Run member, sponsor, and admin browser journeys
+        run: node tests/e2e/browser-journeys.mjs
+      - name: Run reward and funding safety contract tests
+        run: node --test tests/*.test.js
+      - name: Verify required site files
+        run: |
+          test -s index.html
+          test -s app.js
+          test -s styles.css
+          test -s royal-blue.css
+          test -s sponsor-proposal.html
+      - name: Verify reward migration safety invariants
+        run: |
+          migration="supabase/migrations/20261224140000_unify_reward_ledger.sql"
+          test -s "$migration"
+          grep -q "Only an authorized AdPerks administrator" "$migration"
+          grep -q "provider_event_id" "$migration"
+          grep -q "v_reserved + v_reward_per_view > v_member_pool" "$migration"
+          grep -q "revoke execute on function public.record_verified_ad_view" "$migration"
+      - name: Check patch whitespace
+        run: git diff --check origin/main...HEAD
