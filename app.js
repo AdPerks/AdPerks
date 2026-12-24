@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { splitCampaignBudget } from './lib/campaign-allocation.js';
+import { summarizeRewardLedger } from './lib/reward-ledger-reconciliation.js';
 
 const SUPABASE_URL = 'https://nxtyyicerkxejrotnrnc.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_sfCJ2cOLaq2X9z49MoRRQA_wr5lsUNf';
@@ -451,24 +452,20 @@ async function loadMemberDashboard(user) {
   const campaigns = campaignsResult.data || [];
   const views = viewsResult.count || 0;
   const rewards = rewardsResult.data || [];
-  const ledgerTotal = (status, type) => rewards
-    .filter(entry => entry.status === status && entry.entry_type === type)
-    .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
-  const available = ledgerTotal('available', 'credit') - ledgerTotal('available', 'debit');
-  const pending = ledgerTotal('pending', 'credit');
-  const paid = ledgerTotal('paid', 'credit') - ledgerTotal('paid', 'debit');
-  const reversed = rewards
-    .filter(entry => entry.status === 'reversed' || entry.entry_type === 'reversal')
-    .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+  const ledgerSummary = summarizeRewardLedger(rewards);
+  if (!rewardsResult.error && !ledgerSummary.valid) {
+    dashboardIssues.push('Reward ledger needs reconciliation; balances are hidden until its entries are reviewed (' + ledgerSummary.issues.join(', ') + ').');
+  }
 
-  const rewardDisplay = rewardsResult.error ? '—' : formatPeso(Math.max(0, available));
+  const rewardDisplay = rewardsResult.error || !ledgerSummary.valid
+    ? '—' : formatPeso(ledgerSummary.available);
   if (rewardBalance) rewardBalance.textContent = rewardDisplay;
   const pendingRewards = document.querySelector('#pending-rewards');
   const paidRewards = document.querySelector('#paid-rewards');
   const reversedRewards = document.querySelector('#reversed-rewards');
-  if (pendingRewards) pendingRewards.textContent = rewardsResult.error ? '—' : formatPeso(pending);
-  if (paidRewards) paidRewards.textContent = rewardsResult.error ? '—' : formatPeso(Math.max(0, paid));
-  if (reversedRewards) reversedRewards.textContent = rewardsResult.error ? '—' : formatPeso(reversed);
+  if (pendingRewards) pendingRewards.textContent = rewardsResult.error || !ledgerSummary.valid ? '—' : formatPeso(ledgerSummary.pending);
+  if (paidRewards) paidRewards.textContent = rewardsResult.error || !ledgerSummary.valid ? '—' : formatPeso(ledgerSummary.paid);
+  if (reversedRewards) reversedRewards.textContent = rewardsResult.error || !ledgerSummary.valid ? '—' : formatPeso(ledgerSummary.reversed);
   if (verifiedViews) verifiedViews.textContent = viewsResult.error ? '—' : String(views);
   if (campaignCount) campaignCount.textContent = String(campaigns.length);
   if (campaignCountLabel) campaignCountLabel.textContent = campaigns.length + (campaigns.length === 1 ? ' available' : ' available');
