@@ -146,18 +146,21 @@ async function loadMemberDashboard(user) {
 
   // Load each dashboard area independently. A missing profile, views, or
   // reward permission must not prevent active campaigns from appearing.
+  const dashboardIssues = [];
   for (const [tableName, result] of [
     ['member_profiles', profileResult],
     ['campaigns', campaignsResult],
     ['campaign_views', viewsResult],
     ['reward_ledger', rewardsResult]
   ]) {
-    if (result.error) console.error('AdPerks dashboard data error in ' + tableName + ':', result.error);
+    if (result.error) {
+      console.error('AdPerks dashboard data error in ' + tableName + ':', result.error);
+      dashboardIssues.push(tableName + ': ' + (result.error.message || 'data unavailable'));
+    }
   }
   if (campaignsResult.error) {
     const visibleError = 'Could not load campaigns: ' + (campaignsResult.error.message || 'Unknown database error');
     addEmptyMessage(campaignList, visibleError);
-    if (dashboardError) { dashboardError.textContent = visibleError; dashboardError.hidden = false; }
   }
 
   if (profileResult.data?.display_name) {
@@ -178,14 +181,15 @@ async function loadMemberDashboard(user) {
     .filter(entry => entry.status === 'reversed' || entry.entry_type === 'reversal')
     .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
 
-  if (rewardBalance) rewardBalance.textContent = formatPeso(Math.max(0, available));
+  const rewardDisplay = rewardsResult.error ? '—' : formatPeso(Math.max(0, available));
+  if (rewardBalance) rewardBalance.textContent = rewardDisplay;
   const pendingRewards = document.querySelector('#pending-rewards');
   const paidRewards = document.querySelector('#paid-rewards');
   const reversedRewards = document.querySelector('#reversed-rewards');
-  if (pendingRewards) pendingRewards.textContent = formatPeso(pending);
-  if (paidRewards) paidRewards.textContent = formatPeso(Math.max(0, paid));
-  if (reversedRewards) reversedRewards.textContent = formatPeso(reversed);
-  if (verifiedViews) verifiedViews.textContent = String(views);
+  if (pendingRewards) pendingRewards.textContent = rewardsResult.error ? '—' : formatPeso(pending);
+  if (paidRewards) paidRewards.textContent = rewardsResult.error ? '—' : formatPeso(Math.max(0, paid));
+  if (reversedRewards) reversedRewards.textContent = rewardsResult.error ? '—' : formatPeso(reversed);
+  if (verifiedViews) verifiedViews.textContent = viewsResult.error ? '—' : String(views);
   if (campaignCount) campaignCount.textContent = String(campaigns.length);
   if (campaignCountLabel) campaignCountLabel.textContent = campaigns.length + (campaigns.length === 1 ? ' available' : ' available');
 
@@ -259,7 +263,9 @@ async function loadMemberDashboard(user) {
   }
 
   if (activityList) {
-    if (!rewards.length) {
+    if (rewardsResult.error) {
+      addEmptyMessage(activityList, 'Reward activity is temporarily unavailable. Please refresh later.');
+    } else if (!rewards.length) {
       addEmptyMessage(activityList, 'No reward records yet. Your activity will appear here when eligible campaigns are available.');
     } else {
       const fragment = document.createDocumentFragment();
@@ -275,6 +281,19 @@ async function loadMemberDashboard(user) {
         fragment.append(item);
       });
       activityList.replaceChildren(fragment);
+    }
+  }
+
+  if (participationResult.error) {
+    dashboardIssues.push('campaign participation: ' + participationResult.error.message);
+  }
+  if (dashboardError) {
+    if (dashboardIssues.length) {
+      dashboardError.textContent = 'Some dashboard information is unavailable. Values shown as “—” could not be loaded. ' + dashboardIssues.join(' · ');
+      dashboardError.hidden = false;
+    } else {
+      dashboardError.textContent = '';
+      dashboardError.hidden = true;
     }
   }
 }
