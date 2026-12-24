@@ -50,18 +50,19 @@ test('legacy reward-writing RPC is not executable by client or service roles', (
 });
 
 
+
 test('confirmed funding is immutable and synchronizes campaign totals after confirmation', () => {
-  assert.match(migration, /new\\.currency is distinct from campaign_currency/);
-  assert.match(migration, /new\\.received_at is distinct from old\\.received_at/);
-  assert.match(migration, /new\\.confirmed_by is distinct from old\\.confirmed_by/);
-  assert.match(migration, /create or replace function public\\.sync_confirmed_sponsor_funding_to_campaign/);
-  assert.match(migration, /after update of status on public\\.sponsor_funding/);
-  assert.match(migration, /when \\(old\\.status = 'pending' and new\\.status = 'confirmed'\\)/);
+  assert.match(migration, /new\.currency is distinct from campaign_currency/);
+  assert.match(migration, /new\.received_at is distinct from old\.received_at/);
+  assert.match(migration, /new\.confirmed_by is distinct from old\.confirmed_by/);
+  assert.match(migration, /create or replace function public\.sync_confirmed_sponsor_funding_to_campaign/);
+  assert.match(migration, /after update of status on public\.sponsor_funding/);
+  assert.match(migration, /when \(old\.status = 'pending' and new\.status = 'confirmed'\)/);
   assert.match(migration, /sponsor_budget = confirmed_total/);
-  assert.match(migration, /reward_pool = round\\(confirmed_total \\* 0\\.40, 2\\)/);
+  assert.match(migration, /reward_pool = round\(confirmed_total \* 0\.40, 2\)/);
 });
 
 test('every write to an active campaign rechecks funding and allocation invariants', () => {
-  assert.match(migration, /if new\\.status = 'active' then/);
-  assert.doesNotMatch(migration, /new\\.status = 'active' and \\(tg_op = 'INSERT'/);
+  assert.match(migration, /if new\.status = 'active' then/);
+  assert.doesNotMatch(migration, /new\.status = 'active' and \(tg_op = 'INSERT'/);
 });
