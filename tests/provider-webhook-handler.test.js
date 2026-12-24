@@ -126,8 +126,7 @@ test('normalizes malformed gateway output and prevents internal detail leakage',
   const cases = [
     { status: 999, body: { ok: true, code: 'accepted' } },
     { status: 200, body: { ok: true, code: 'database_password_secret' } },
-    { status: 200, body: { ok: 'yes', code: 'accepted', detail: 'private stack trace' } },
-    { status: 200, body: { ok: true, code: 'accepted', detail: 'private stack trace' } },
+    { status: 200, body: { ok: 'yes', code: 'candidate_queued_for_review' } },
     null
   ];
   for (const [index, result] of cases.entries()) {
@@ -151,4 +150,19 @@ test('does not report success for an unsuccessful gateway status', async () => {
   }));
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { ok: false, code: 'temporarily_unavailable' });
+});
+
+
+test('strips untrusted extra fields from an otherwise valid gateway response', async () => {
+  const handler = createProviderWebhookHandler({
+    gateway: { handle: async () => ({
+      status: 202,
+      body: { ok: true, code: 'candidate_queued_for_review', detail: 'private stack trace', token: 'secret' }
+    }) }
+  });
+  const response = await handler(new Request('https://example.test/hook', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+  }));
+  assert.equal(response.status, 202);
+  assert.deepEqual(await response.json(), { ok: true, code: 'candidate_queued_for_review' });
 });
