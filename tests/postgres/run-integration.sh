@@ -49,6 +49,10 @@ echo "::group::Run source-linked reversal, idempotency, and rollback checks"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-reversal-invariants.sql
 echo "::endgroup::"
 
+echo "::group::Verify concurrent idempotent and partial reversals"
+bash tests/postgres/assert-reversal-concurrency.sh
+echo "::endgroup::"
+
 echo "::group::Verify audit verifier authorization"
 bash tests/postgres/assert-audit-authorization.sh
 echo "::endgroup::"
