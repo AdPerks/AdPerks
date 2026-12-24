@@ -25,11 +25,13 @@ test('admin campaign creation and editing keep campaigns in draft state', () => 
 });
 
 test('campaign lifecycle actions use explicit forward transitions and stale-state protection', () => {
-  assert.match(app, /draft: \['active', 'cancelled'\]/);
+  assert.match(app, /draft: \['cancelled'\]/);
   assert.match(app, /active: \['paused', 'completed'\]/);
-  assert.match(app, /paused: \['active', 'completed', 'cancelled'\]/);
+  assert.match(app, /paused: \['completed', 'cancelled'\]/);
   assert.match(app, /\.eq\('id', campaign\.id\)[\s\S]*?\.eq\('status', campaign\.status\)[\s\S]*?\.select\('id'\)/);
   assert.match(app, /isAdPerksAdmin\(authData\?\.user\)/);
+  assert.match(app, /const CAMPAIGN_ACTIVATION_ENABLED = false/);
+  assert.match(app, /Campaign activation is disabled in this preview build/);
 });
 
 test('database still requires confirmed funding and admin authorization before activation', () => {
