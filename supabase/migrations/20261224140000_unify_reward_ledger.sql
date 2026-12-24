@@ -138,7 +138,8 @@ as $function$
 declare
   confirmed_total numeric(14,2);
 begin
-  -- Revalidate every write to an active campaign, not only its first activation.\n  if new.status = 'active' then
+  -- Revalidate every write to an active campaign, not only its first activation.
+  if new.status = 'active' then
     if new.sponsor_id is null then
       raise exception 'A linked sponsor profile is required before campaign activation';
     end if;
