@@ -162,6 +162,16 @@
             <p id="admin-status" class="admin-status" role="status" aria-live="polite">Checking administrator access…</p>
             <div id="sponsor-applications-list" class="sponsor-applications-list"><p class="empty-state">Loading applications…</p></div>
 
+            <section class="campaign-admin-panel" id="campaign-view-review-panel" aria-labelledby="campaign-view-review-title">
+              <div class="admin-heading">
+                <div><span class="dashboard-kicker">ACTIVITY VERIFICATION</span><h3 id="campaign-view-review-title">Ad-view review queue</h3><p>Review provider-backed pending records. This panel does not create views or prove that an ad was watched.</p></div>
+                <button class="admin-action" id="refresh-campaign-views" type="button">Refresh views</button>
+              </div>
+              <p id="campaign-views-status" class="admin-status" role="status" aria-live="polite">Checking administrator access…</p>
+              <p class="campaign-form-note">Only a trusted server-side provider integration can submit authentic event records. Verify the original provider evidence before approving. A verified reward, if configured, is added as pending ledger activity; no payout is made here.</p>
+              <div id="campaign-views-list" class="sponsor-applications-list"><p class="empty-state">Loading pending ad-view records…</p></div>
+            </section>
+
             
             <section class="campaign-admin-panel" id="sponsor-funding-panel" aria-labelledby="sponsor-funding-title">
               <div class="admin-heading">
