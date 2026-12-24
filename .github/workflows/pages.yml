@@ -10,9 +10,11 @@ permissions:
   pages: write
   id-token: write
 
+# Keep deployments serialized. Cancelling an in-progress Pages deployment can
+# leave the newest commit waiting behind an incomplete deployment operation.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -23,6 +25,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate application JavaScript
+        run: node --check app.js
+      - name: Verify required site files
+        run: |
+          test -s index.html
+          test -s app.js
+          test -s styles.css
+          test -s royal-blue.css
+          test -s sponsor-proposal.html
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
