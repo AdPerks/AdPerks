@@ -151,7 +151,13 @@
             <input id="auth-password" name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters">
             <div class="auth-actions"><button class="button button-primary" id="auth-submit" type="submit">Create account</button><button class="auth-switch" id="auth-mode" type="button">Already registered? Sign in</button></div>
             </form>
-          <div class="auth-actions resend-actions"><button class="button button-primary" id="resend-confirmation" type="button">Resend confirmation email</button></div>
+          <div class="auth-actions resend-actions"><button class="button button-primary" id="resend-confirmation" type="button">Resend confirmation email</button><button class="auth-switch" id="forgot-password" type="button" hidden>Forgot password?</button></div>
+          <form id="auth-recovery-form" hidden>
+            <p>Choose a new password for your AdPerks account.</p>
+            <label for="recovery-password">New password</label>
+            <input id="recovery-password" name="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters">
+            <div class="auth-actions"><button class="button button-primary" id="recovery-submit" type="submit">Save new password</button></div>
+          </form>
           <div id="account-view" hidden class="member-dashboard">
             <div class="dashboard-heading"><div><span class="dashboard-kicker">OVERVIEW</span><h3>Welcome, <span id="member-name">Member</span>.</h3><p id="account-email"></p></div><span class="account-badge">Account connected</span></div>
             <p id="dashboard-error" class="auth-status is-error" role="alert" hidden></p>
