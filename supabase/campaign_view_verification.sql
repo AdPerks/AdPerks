@@ -55,7 +55,7 @@ begin
     raise exception 'Only an authorized AdPerks administrator can review campaign views';
   end if;
 
-  if p_decision not in ('verified', 'rejected') then
+  if p_decision is null or p_decision not in ('verified', 'rejected') then
     raise exception 'Decision must be verified or rejected';
   end if;
 
@@ -94,7 +94,8 @@ begin
       coalesce(currency, 'PHP')
       into v_member_pool, v_reward_per_view, v_currency
       from public.campaigns
-     where id = v_view.campaign_id;
+     where id = v_view.campaign_id
+     for update;
 
     if not found then
       raise exception 'Campaign not found';
