@@ -180,4 +180,6 @@ begin
 end
 $$;
 
-raise notice 'PASS: lifecycle transitions, immutable facts, append-only audit, reversals, currency guard, and portfolio reconciliation';
+do $ begin
+  raise notice 'PASS: lifecycle transitions, immutable facts, append-only audit, reversals, currency guard, and portfolio reconciliation';
+end $;
