@@ -1569,8 +1569,21 @@ function setSignedIn(user) {
   // Release a claim button held by a request from the previous account.
   // The old request's finally block is intentionally prevented from changing
   // controls after the active account/request version has changed.
-  if (sponsorClaimButton && (!signedIn || signedInMember?.id !== user?.id)) {
-    sponsorClaimButton.disabled = false;
+  const accountChanged = !signedIn || signedInMember?.id !== user?.id;
+  if (accountChanged) {
+    if (sponsorClaimButton) sponsorClaimButton.disabled = false;
+    if (sponsorCampaignSave) {
+      sponsorCampaignSave.disabled = false;
+      sponsorCampaignSave.textContent = 'Save draft';
+    }
+    if (memberProfileSave) {
+      memberProfileSave.disabled = false;
+      memberProfileSave.textContent = 'Save profile';
+    }
+    if (campaignSaveButton) {
+      campaignSaveButton.disabled = false;
+      campaignSaveButton.textContent = 'Save campaign';
+    }
   }
   setAdminVisibility(user);
   authForm.hidden = signedIn;
