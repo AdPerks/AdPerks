@@ -169,8 +169,26 @@ begin
     v_failed := true;
   end;
   if not v_failed then raise exception 'Missing campaign ID did not reject the incomplete portfolio'; end if;
+
+  -- A pool cannot be reduced below committed reservations, but the exact
+  -- reserved boundary remains valid and the pool may subsequently be restored.
+  v_failed := false;
+  begin
+    update public.campaigns set member_pool = 14.00
+      where id = '20000000-0000-4000-8000-000000000003';
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Campaign member pool was reduced below its 15.00 committed reservation';
+  end if;
+
+  update public.campaigns set member_pool = 15.00
+    where id = '20000000-0000-4000-8000-000000000003';
+  update public.campaigns set member_pool = 100.00
+    where id = '20000000-0000-4000-8000-000000000003';
 end
-$$;
+$;
 
 -- Campaign lifecycle transitions are enforced by the real PostgreSQL trigger.
 do $$
