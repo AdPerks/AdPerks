@@ -75,7 +75,7 @@ insert into public.reward_ledger (
 SQL
 
 psql -v ON_ERROR_STOP=1 <<'SQL'
-do $
+do $reversal_count$
 declare
   v_ledger_rows integer;
   v_audit_rows integer;
@@ -98,7 +98,7 @@ begin
       v_ledger_rows, v_audit_rows;
   end if;
 end
-$$;
+$reversal_count$;
 SQL
 
 # The existing 50 PHP source credit has already been partially reversed by
