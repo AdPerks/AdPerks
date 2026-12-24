@@ -125,7 +125,7 @@ begin
         else 0
       end
     ), 0),
-    count(*) filter (where rl.currency is distinct from c.currency)
+    count(*) filter (where rl.id is not null and rl.currency is distinct from c.currency)
     into reserved_total, currency_mismatches
     from public.campaigns as c
     left join public.reward_ledger as rl
