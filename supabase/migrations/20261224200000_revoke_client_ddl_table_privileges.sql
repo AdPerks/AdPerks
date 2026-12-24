@@ -1,5 +1,5 @@
 -- Remove table-level privileges that bypass row-level security.
--- The browser app does not need TRUNCATE, REFERENCES, or TRIGGER privileges.
+-- The browser app does not need TRUNCATE, REFERENCES, TRIGGER, or MAINTAIN privileges.
 -- Keep normal SELECT/INSERT/UPDATE/DELETE grants unchanged.
 
 do $$
