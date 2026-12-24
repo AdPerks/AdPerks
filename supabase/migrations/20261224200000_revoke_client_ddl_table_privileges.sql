@@ -14,7 +14,7 @@ begin
       and c.relkind = 'r'
   loop
     execute format(
-      'revoke truncate, references, trigger on table %s from public, anon, authenticated',
+      'revoke truncate, references, trigger, maintain on table %s from public, anon, authenticated',
       table_record.qualified_name
     );
   end loop;
@@ -24,4 +24,4 @@ $$;
 -- Prevent the same unsafe privileges from being inherited by future tables
 -- created by the migration owner in the public schema.
 alter default privileges for role postgres in schema public
-  revoke truncate, references, trigger on tables from public, anon, authenticated;
+  revoke truncate, references, trigger, maintain on tables from public, anon, authenticated;
