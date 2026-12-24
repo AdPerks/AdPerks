@@ -36,6 +36,14 @@ Only a server-side adapter may convert an authentic provider callback into a can
 - Add tests for valid/invalid signatures, replay, duplicate delivery, wrong campaign mapping, inactive/unfunded campaigns, malformed input, and database failures before enabling a provider.
 - Re-check provider terms and incentivized-traffic policy before launch and whenever terms change.
 
+## Provider configuration administration and audit trail
+
+The development branch adds admin-only configuration RPCs for recording a provider policy decision and mapping an opaque placement reference to a campaign/member. These operations require an authenticated administrator claim in `app_metadata.role`, a non-empty audit reason, and a valid actor identity. They append before/after state to a private audit table. Audit rows are immutable, and the audit table is inaccessible to browser and service roles.
+
+The configuration RPCs deliberately do not accept an enablement parameter. Every provider and placement write forces `enabled=false`; policy approval is recorded separately from operational enablement. Revoking policy clears the event allowlist and approval metadata. Provider enablement remains unavailable pending a separate reviewed launch decision.
+
+Every incoming event rechecks campaign state, funding, member-pool availability, reward configuration, and start/end dates while holding row locks on the mapped placement and campaign. Tests cover paused and draft campaigns, depleted sponsor budget, empty member pool, zero reward, future start dates, and expired campaigns. These checks persist evidence only as pending review and never create reward credits.
+
 ## Explicit non-goals
 
 This contract does not select an ad provider, define a provider-specific webhook schema, create or deploy a public endpoint, populate provider configuration, or enable rewards. The new database migration and RPC adapters are not applied to production. Provider-specific authentication and event parsing still require the selected provider's official technical documentation and policy review.
