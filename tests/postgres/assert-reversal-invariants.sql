@@ -21,7 +21,7 @@ insert into public.reward_ledger (
   '10000000-0000-4000-8000-000000000005', 'refund-request-001'
 );
 
--- A retry with the same key is a no-op, even if submitted with a changed amount.
+-- An exact retry with the same key is a no-op.
 insert into public.reward_ledger (
   user_id, campaign_id, entry_type, amount, currency, status,
   reversal_of_ledger_id, idempotency_key
@@ -31,6 +31,25 @@ insert into public.reward_ledger (
   'reversal', 10.00, 'PHP', 'available',
   '10000000-0000-4000-8000-000000000005', 'refund-request-001'
 );
+
+  -- Reusing the same key with a different amount must fail closed.
+  v_failed := false;
+  begin
+    insert into public.reward_ledger (
+      user_id, campaign_id, entry_type, amount, currency, status,
+      reversal_of_ledger_id, idempotency_key
+    ) values (
+      '30000000-0000-4000-8000-000000000008',
+      '20000000-0000-4000-8000-000000000003',
+      'reversal', 9.00, 'PHP', 'available',
+      '10000000-0000-4000-8000-000000000005', 'refund-request-001'
+    );
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Reusing a reversal idempotency key with a different amount was not rejected';
+  end if;
 
 -- A second, distinct partial reversal is valid.
 insert into public.reward_ledger (
