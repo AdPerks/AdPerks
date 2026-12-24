@@ -22,6 +22,7 @@ The repository includes:
 - Campaign administration and member campaign participation records.
 - A campaign-view review queue for administrators.
 - A reward ledger foundation that records eligible rewards as pending credits after an authorized review.
+- A hardened sponsor-activity audit trigger with an explicit empty SQL search path (`supabase/sponsor_activity_security_hardening.sql`).
 
 ## Important launch limitations
 
