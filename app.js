@@ -986,6 +986,9 @@ const fundingApplicationSelect = document.querySelector('#funding-application');
 const fundingList = document.querySelector('#sponsor-funding-list');
 const fundingStatus = document.querySelector('#funding-form-status');
 const fundingSaveButton = document.querySelector('#funding-save');
+// Keep real sponsor-funding writes and campaign activation disabled in this preview build.
+const REAL_FUNDING_ENABLED = false;
+const CAMPAIGN_ACTIVATION_ENABLED = false;
 const refreshFundingButton = document.querySelector('#refresh-funding');
 
 function setFundingStatus(message, isError = false) {
@@ -997,6 +1000,11 @@ function setFundingStatus(message, isError = false) {
   statusElement.textContent = String(message);
   statusElement.classList.toggle('is-error', isError);
   statusElement.setAttribute('data-funding-state', isError ? 'error' : 'ok');
+}
+
+if (!REAL_FUNDING_ENABLED && fundingForm) {
+  fundingForm.querySelectorAll('input, select, button[type="submit"]').forEach(control => { control.disabled = true; });
+  setFundingStatus('Preview mode: real sponsor funding entries and confirmations are disabled. No payment references should be entered.');
 }
 
 async function loadFundingOptions(knownUser = null) {
@@ -1102,80 +1110,10 @@ async function loadSponsorFunding(knownUser = null) {
       card.append(verification);
     }
     if (record.status === 'pending') {
-      const actions = document.createElement('div');
-      actions.className = 'application-actions';
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'admin-action';
-      remove.textContent = 'Delete pending record';
-      remove.addEventListener('click', async () => {
-        const accepted = window.confirm('Permanently delete this pending funding entry? This is allowed only for pending records and will not change campaign totals. Confirmed records cannot be deleted.');
-        if (!accepted) return;
-        remove.disabled = true;
-        const { data: userData, error: userError } = await supabase.auth.getUser();
-        if (userError || !isAdPerksAdmin(userData?.user)) {
-          setFundingStatus('Access denied.', true);
-          remove.disabled = false;
-          return;
-        }
-        const { data: deleted, error } = await supabase.from('sponsor_funding')
-          .delete()
-          .eq('id', record.id)
-          .eq('status', 'pending')
-          .select('id')
-          .maybeSingle();
-        if (error || !deleted) {
-          console.error('Pending funding deletion failed:', error);
-          setFundingStatus('Could not delete pending record: ' + (error?.message || 'Record may no longer be pending. Check that the pending-delete SQL policy has been applied.'), true);
-          remove.disabled = false;
-          return;
-        }
-        setFundingStatus('Pending funding record permanently deleted. Campaign totals were not changed.');
-        await loadSponsorFunding();
-      });
-      const confirm = document.createElement('button');
-      confirm.type = 'button';
-      confirm.className = 'admin-action';
-      confirm.textContent = 'Confirm settled funds';
-      confirm.addEventListener('click', async () => {
-        const method = window.prompt('Where did you independently verify the settled payment? Enter exactly one: bank_statement, provider_dashboard, official_receipt, other');
-        if (!method) return;
-        const verificationMethod = method.trim().toLowerCase();
-        if (!['bank_statement', 'provider_dashboard', 'official_receipt', 'other'].includes(verificationMethod)) {
-          setFundingStatus('Use one of the listed verification methods.', true);
-          return;
-        }
-        const verificationNote = window.prompt('Add a short audit note describing how the exact payment reference and settled status were matched. Do not enter passwords, PINs, or full account details.');
-        if (!verificationNote || verificationNote.trim().length < 10) {
-          setFundingStatus('A verification note of at least 10 characters is required.', true);
-          return;
-        }
-        const accepted = window.confirm('Confirm that you independently checked the exact reference and settled status against the named source. This records your verification and allocates funds to the campaign pools. Continue?');
-        if (!accepted) return;
-        confirm.disabled = true;
-        const { data: userData, error: userError } = await supabase.auth.getUser();
-        if (userError || !isAdPerksAdmin(userData?.user)) {
-          setFundingStatus('Access denied.', true);
-          confirm.disabled = false;
-          return;
-        }
-        const { error } = await supabase.from('sponsor_funding').update({
-          status: 'confirmed',
-          verification_method: verificationMethod,
-          verification_note: verificationNote.trim(),
-          verified_at: new Date().toISOString()
-        }).eq('id', record.id).eq('status', 'pending');
-        if (error) {
-          console.error('Funding confirmation failed:', error);
-          setFundingStatus('Could not confirm funding: ' + error.message, true);
-          confirm.disabled = false;
-          return;
-        }
-        setFundingStatus('Funding confirmed. Campaign allocation was updated by the database.');
-        await Promise.all([loadSponsorFunding(), loadAdminCampaigns()]);
-      });
-      actions.append(remove, confirm);
-      card.append(actions);
+      const previewNotice = document.createElement('p');
+      previewNotice.className = 'application-meta';
+      previewNotice.textContent = 'Pending record is read-only in preview mode. Funding confirmation and record changes are disabled.';
+      card.append(previewNotice);
     }
     fragment.append(card);
   });
@@ -1185,6 +1123,10 @@ async function loadSponsorFunding(knownUser = null) {
 
 fundingForm?.addEventListener('submit', async event => {
   event.preventDefault();
+  if (!REAL_FUNDING_ENABLED) {
+    setFundingStatus('Preview mode: real sponsor funding records cannot be created or confirmed.', true);
+    return;
+  }
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !isAdPerksAdmin(authData?.user)) {
     setFundingStatus('Access denied. Admin role required.', true);
@@ -1353,9 +1295,9 @@ async function loadAdminCampaigns() {
   }
   const sponsorNames = new Map(adminSponsorProfiles.map(sponsor => [sponsor.id, sponsor.business_name]));
   const transitions = {
-    draft: ['active', 'cancelled'],
+    draft: ['cancelled'],
     active: ['paused', 'completed'],
-    paused: ['active', 'completed', 'cancelled'],
+    paused: ['completed', 'cancelled'],
     completed: [],
     cancelled: []
   };
@@ -1415,6 +1357,10 @@ async function loadAdminCampaigns() {
 }
 
 async function updateCampaignStatus(campaign, nextStatus, button) {
+  if (nextStatus === 'active' && !CAMPAIGN_ACTIVATION_ENABLED) {
+    setCampaignFormStatus('Campaign activation is disabled in this preview build. No campaign can go live yet.', true);
+    return;
+  }
   const allowed = {
     draft: ['active', 'cancelled'],
     active: ['paused', 'completed'],
