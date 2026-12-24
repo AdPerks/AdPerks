@@ -138,36 +138,7 @@ commit;
 SQL
 campaign_admin_pid=$!
 sleep 0.2
-campaign_outcome="$(run_event provider-campaign-pause-race-event "$lifecycle_placement" | grep -E '^(provider_disabled|persisted|duplicate|event_not_eligible)
-# default expected outside disposable tests.
-psql -v ON_ERROR_STOP=1 <<SQL
-update private.provider_ingestion_providers set enabled = false
-where provider_name in ('fixture-provider-a', 'fixture-provider-b');
-update private.provider_placements set enabled = false
-where provider_name in ('fixture-provider-a', 'fixture-provider-b');
-do \$provider_race_assertions\$
-begin
-  if exists (
-    select 1 from public.campaign_views
-    where provider_event_id in ('provider-policy-race-event', 'provider-placement-race-event')
-  ) then
-    raise exception 'A concurrent policy/placement change allowed an ineligible event to persist';
-  end if;
-  if exists (
-    select 1 from private.provider_ingestion_providers
-    where provider_name in ('fixture-provider-a', 'fixture-provider-b') and enabled
-  ) or exists (
-    select 1 from private.provider_placements
-    where provider_name in ('fixture-provider-a', 'fixture-provider-b') and enabled
-  ) then
-    raise exception 'Provider concurrency test left a fixture provider or placement enabled';
-  end if;
-end
-\$provider_race_assertions\$;
-SQL
-
-echo "PASS: concurrent policy revocation serialized before ingestion; concurrent placement remap serialized before ingestion; both events rejected; all fixture providers and placements left disabled."
- | tail -n 1)"
+campaign_outcome="$(run_event provider-campaign-pause-race-event "$lifecycle_placement" | grep -E '^(provider_disabled|persisted|duplicate|event_not_eligible)$' | tail -n 1)"
 wait "$campaign_admin_pid"
 if [[ "$campaign_outcome" != "event_not_eligible" ]]; then
   cat /tmp/adperks-provider-campaign-admin.log
@@ -186,9 +157,13 @@ do \$provider_race_assertions\$
 begin
   if exists (
     select 1 from public.campaign_views
-    where provider_event_id in ('provider-policy-race-event', 'provider-placement-race-event')
+    where provider_event_id in (
+      'provider-policy-race-event',
+      'provider-placement-race-event',
+      'provider-campaign-pause-race-event'
+    )
   ) then
-    raise exception 'A concurrent policy/placement change allowed an ineligible event to persist';
+    raise exception 'A concurrent policy, placement, or campaign change allowed an ineligible event to persist';
   end if;
   if exists (
     select 1 from private.provider_ingestion_providers
@@ -203,4 +178,4 @@ end
 \$provider_race_assertions\$;
 SQL
 
-echo "PASS: concurrent policy revocation serialized before ingestion; concurrent placement remap serialized before ingestion; both events rejected; all fixture providers and placements left disabled."
+echo "PASS: policy revocation, placement remap, and campaign pause serialized before ingestion; all three events rejected; all fixture providers and placements left disabled."
