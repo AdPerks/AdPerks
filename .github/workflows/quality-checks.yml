@@ -22,8 +22,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate application JavaScript syntax
-        run: node --check app.js
+      - name: Validate all tracked JavaScript syntax
+        run: git ls-files -z '*.js' | xargs -0 -r -n1 node --check
       - name: Run reward and funding safety contract tests
         run: node --test tests/*.test.js
       - name: Verify required site files
