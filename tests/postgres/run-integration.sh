@@ -11,6 +11,7 @@ export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
 psql -v ON_ERROR_STOP=1 -f tests/postgres/fixture.sql
 
 for migration in \
+  supabase/migrations/20261224230000_enforce_campaign_lifecycle_transitions.sql \
   supabase/migrations/20261224235000_reward_ledger_audit_and_reservations.sql \
   supabase/migrations/20261224235500_verify_reward_audit_and_campaign_reservations.sql \
   supabase/migrations/20261224235900_enforce_reward_insert_reservation_lock.sql
