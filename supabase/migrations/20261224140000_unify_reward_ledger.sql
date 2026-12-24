@@ -345,3 +345,14 @@ grant execute on function public.review_campaign_view(uuid, text, text) to authe
 -- creating a second, disconnected balance path.
 revoke execute on function public.record_verified_ad_view(uuid, uuid, text)
   from public, anon, authenticated, service_role;
+
+-- Reconcile the legacy reward_pool mirror for campaigns with no ledger history.
+-- Preserve any campaign that already has ledger entries for explicit accounting review.
+update public.campaigns as c
+set reward_pool = c.member_pool
+where c.reward_pool is distinct from c.member_pool
+  and not exists (
+    select 1
+    from public.reward_ledger as rl
+    where rl.campaign_id = c.id
+  );
