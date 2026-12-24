@@ -620,8 +620,7 @@ memberProfileForm?.addEventListener('submit', async (event) => {
   if (memberProfileStatus) memberProfileStatus.textContent = 'Saving your profile…';
   try {
     const { error } = await supabase.from('member_profiles')
-      .update({ display_name: displayName })
-      .eq('user_id', signedInMember.id);
+      .upsert({ user_id: signedInMember.id, display_name: displayName }, { onConflict: 'user_id' });
     if (error) throw error;
     if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== requestUser.id) return;
     if (memberName) memberName.textContent = displayName;
