@@ -104,6 +104,15 @@ const memberProfileStatus = document.querySelector('#member-profile-status');
 const sponsorClaimButton = document.querySelector('#sponsor-claim-button');
 const sponsorClaimStatus = document.querySelector('#sponsor-claim-status');
 const sponsorClaimList = document.querySelector('#sponsor-claim-list');
+const sponsorWorkspace = document.querySelector('#sponsor-workspace');
+const sponsorCampaignForm = document.querySelector('#sponsor-campaign-form');
+const sponsorCampaignList = document.querySelector('#sponsor-campaign-list');
+const sponsorCampaignStatus = document.querySelector('#sponsor-campaign-status');
+const sponsorCampaignProfile = document.querySelector('#sponsor-campaign-profile');
+const sponsorCampaignId = document.querySelector('#sponsor-campaign-id');
+const sponsorCampaignSave = document.querySelector('#sponsor-campaign-save');
+const sponsorCampaignCancel = document.querySelector('#sponsor-campaign-cancel');
+let ownedSponsorProfiles = [];
 let signedInMember = null;
 
 function addEmptyMessage(container, message) {
@@ -159,6 +168,7 @@ async function claimApprovedSponsorApplications() {
     });
     sponsorClaimList.replaceChildren(fragment);
     sponsorClaimStatus.textContent = profiles.length + ' approved sponsor profile(s) linked to this account. This does not approve or fund a campaign.';
+    await loadSponsorWorkspace(signedInMember);
   } catch (error) {
     console.error('Sponsor claim failed:', error);
     sponsorClaimStatus.textContent = error.message || 'Could not claim the approved sponsor application.';
@@ -169,10 +179,221 @@ async function claimApprovedSponsorApplications() {
 }
 sponsorClaimButton?.addEventListener('click', () => void claimApprovedSponsorApplications());
 
+function setSponsorCampaignStatus(message, isError = false) {
+  if (!sponsorCampaignStatus) return;
+  sponsorCampaignStatus.textContent = message;
+  sponsorCampaignStatus.classList.toggle('is-error', isError);
+}
+
+function resetSponsorCampaignForm() {
+  sponsorCampaignForm?.reset();
+  if (sponsorCampaignId) sponsorCampaignId.value = '';
+  if (sponsorCampaignSave) sponsorCampaignSave.textContent = 'Save draft';
+  if (sponsorCampaignCancel) sponsorCampaignCancel.hidden = true;
+  const budget = document.querySelector('#sponsor-campaign-budget');
+  const memberPool = document.querySelector('#sponsor-campaign-member-pool');
+  const platformPool = document.querySelector('#sponsor-campaign-platform-pool');
+  if (budget) budget.value = '0.00';
+  if (memberPool) memberPool.value = '0.00';
+  if (platformPool) platformPool.value = '0.00';
+}
+
+function syncSponsorCampaignAllocation() {
+  const budget = Number(document.querySelector('#sponsor-campaign-budget')?.value || 0);
+  const memberPool = document.querySelector('#sponsor-campaign-member-pool');
+  const platformPool = document.querySelector('#sponsor-campaign-platform-pool');
+  if (!memberPool || !platformPool) return;
+  if (!Number.isFinite(budget) || budget < 0) {
+    memberPool.value = '0.00';
+    platformPool.value = '0.00';
+    return;
+  }
+  const member = Math.round((budget * 40) + Number.EPSILON) / 100;
+  memberPool.value = member.toFixed(2);
+  platformPool.value = (Math.round((budget - member) * 100) / 100).toFixed(2);
+}
+
+document.querySelector('#sponsor-campaign-budget')?.addEventListener('input', syncSponsorCampaignAllocation);
+
+function editSponsorCampaign(campaign) {
+  if (!campaign || campaign.status !== 'draft' || !ownedSponsorProfiles.some(profile => profile.id === campaign.sponsor_id)) return;
+  sponsorCampaignId.value = campaign.id;
+  sponsorCampaignProfile.value = campaign.sponsor_id;
+  document.querySelector('#sponsor-campaign-title').value = campaign.title || '';
+  document.querySelector('#sponsor-campaign-description').value = campaign.description || '';
+  document.querySelector('#sponsor-campaign-budget').value = campaign.sponsor_budget ?? 0;
+  document.querySelector('#sponsor-campaign-reward-rate').value = campaign.reward_per_view ?? 0;
+  document.querySelector('#sponsor-campaign-starts').value = campaign.starts_at ? new Date(campaign.starts_at).toISOString().slice(0, 16) : '';
+  document.querySelector('#sponsor-campaign-ends').value = campaign.ends_at ? new Date(campaign.ends_at).toISOString().slice(0, 16) : '';
+  syncSponsorCampaignAllocation();
+  sponsorCampaignSave.textContent = 'Update draft';
+  sponsorCampaignCancel.hidden = false;
+  setSponsorCampaignStatus('Editing draft: ' + campaign.title);
+  sponsorCampaignForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function loadSponsorWorkspace(user) {
+  if (!user || !sponsorWorkspace) return;
+  sponsorWorkspace.hidden = false;
+  if (sponsorCampaignList) addEmptyMessage(sponsorCampaignList, 'Loading your sponsor profiles…');
+  const { data: profiles, error: profileError } = await supabase
+    .from('sponsors')
+    .select('id,business_name,created_at')
+    .eq('owner_id', user.id)
+    .order('created_at', { ascending: true });
+  if (profileError) {
+    console.error('Sponsor profile load failed:', profileError);
+    addEmptyMessage(sponsorCampaignList, 'Could not load sponsor profiles: ' + profileError.message);
+    return;
+  }
+  ownedSponsorProfiles = profiles || [];
+  if (sponsorCampaignProfile) {
+    sponsorCampaignProfile.replaceChildren();
+    ownedSponsorProfiles.forEach(profile => {
+      const option = document.createElement('option');
+      option.value = profile.id;
+      option.textContent = profile.business_name;
+      sponsorCampaignProfile.append(option);
+    });
+  }
+  if (!ownedSponsorProfiles.length) {
+    addEmptyMessage(sponsorCampaignList, 'No sponsor profile is linked yet. Submit a sponsor application and wait for approval, then claim it above with your verified email.');
+    setSponsorCampaignCampaignAvailability(false);
+    return;
+  }
+  setSponsorCampaignCampaignAvailability(true);
+  const { data: campaigns, error: campaignError } = await supabase
+    .from('campaigns')
+    .select('id,sponsor_id,title,description,status,sponsor_budget,reward_per_view,member_pool,platform_pool,starts_at,ends_at,created_at')
+    .in('sponsor_id', ownedSponsorProfiles.map(profile => profile.id))
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (campaignError) {
+    console.error('Sponsor campaign load failed:', campaignError);
+    addEmptyMessage(sponsorCampaignList, 'Could not load your campaigns: ' + campaignError.message);
+    return;
+  }
+  if (!campaigns?.length) {
+    addEmptyMessage(sponsorCampaignList, 'No campaigns yet. Create your first draft above.');
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  campaigns.forEach(campaign => {
+    const card = document.createElement('article');
+    card.className = 'sponsor-application-card';
+    const heading = document.createElement('div');
+    heading.className = 'sponsor-application-heading';
+    const title = document.createElement('h4');
+    title.textContent = campaign.title;
+    const status = document.createElement('span');
+    status.className = 'application-status';
+    status.textContent = campaign.status;
+    heading.append(title, status);
+    const profile = ownedSponsorProfiles.find(item => item.id === campaign.sponsor_id);
+    const meta = document.createElement('p');
+    meta.className = 'application-meta';
+    meta.textContent = (profile?.business_name || 'Sponsor') +
+      ' · Proposed budget: ' + formatPeso(campaign.sponsor_budget) +
+      ' · Member allocation (40%): ' + formatPeso(campaign.member_pool) +
+      ' · AdPerks allocation (60%): ' + formatPeso(campaign.platform_pool);
+    const note = document.createElement('p');
+    note.className = 'application-meta';
+    note.textContent = campaign.status === 'draft'
+      ? 'Draft only. No funding has been confirmed and this campaign is not visible to members.'
+      : 'Campaign status: ' + campaign.status + '. Only draft campaigns can be edited here.';
+    card.append(heading, meta, note);
+    if (campaign.status === 'draft') {
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'admin-action';
+      edit.textContent = 'Edit draft';
+      edit.addEventListener('click', () => editSponsorCampaign(campaign));
+      card.append(edit);
+    }
+    fragment.append(card);
+  });
+  sponsorCampaignList.replaceChildren(fragment);
+}
+
+function setSponsorCampaignCampaignAvailability(enabled) {
+  if (sponsorCampaignForm) sponsorCampaignForm.hidden = !enabled;
+}
+
+sponsorCampaignForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!signedInMember || !ownedSponsorProfiles.length) {
+    setSponsorCampaignStatus('A verified sponsor profile is required before creating a campaign.', true);
+    return;
+  }
+  const sponsorId = sponsorCampaignProfile?.value || '';
+  if (!ownedSponsorProfiles.some(profile => profile.id === sponsorId)) {
+    setSponsorCampaignStatus('Choose a sponsor profile linked to your account.', true);
+    return;
+  }
+  const budget = Number(document.querySelector('#sponsor-campaign-budget')?.value || 0);
+  const rewardRate = Number(document.querySelector('#sponsor-campaign-reward-rate')?.value || 0);
+  const expectedMember = Math.round((budget * 40) + Number.EPSILON) / 100;
+  const expectedPlatform = Math.round((budget - expectedMember) * 100) / 100;
+  const title = document.querySelector('#sponsor-campaign-title')?.value.trim() || '';
+  const description = document.querySelector('#sponsor-campaign-description')?.value.trim() || '';
+  if (!title || description.length < 20 || !Number.isFinite(budget) || budget < 0 ||
+      !Number.isFinite(rewardRate) || rewardRate < 0 ||
+      rewardRate > expectedMember) {
+    setSponsorCampaignStatus('Enter a title, a description of at least 20 characters, a non-negative proposed budget, and a reward rate within the 40% member allocation.', true);
+    return;
+  }
+  const startsText = document.querySelector('#sponsor-campaign-starts')?.value || '';
+  const endsText = document.querySelector('#sponsor-campaign-ends')?.value || '';
+  const startsAt = startsText ? new Date(startsText).toISOString() : null;
+  const endsAt = endsText ? new Date(endsText).toISOString() : null;
+  if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
+    setSponsorCampaignStatus('End date must be later than start date.', true);
+    return;
+  }
+  const campaignId = sponsorCampaignId?.value || '';
+  const payload = {
+    sponsor_id: sponsorId,
+    title,
+    description,
+    sponsor_budget: budget,
+    reward_pool: expectedMember,
+    reward_per_view: rewardRate,
+    member_pool: expectedMember,
+    platform_pool: expectedPlatform,
+    status: 'draft',
+    starts_at: startsAt,
+    ends_at: endsAt,
+    currency: 'PHP'
+  };
+  sponsorCampaignSave.disabled = true;
+  sponsorCampaignSave.textContent = campaignId ? 'Updating…' : 'Saving…';
+  setSponsorCampaignStatus('Saving draft. This does not request or confirm payment.');
+  try {
+    let query = campaignId
+      ? supabase.from('campaigns').update(payload).eq('id', campaignId).eq('status', 'draft')
+      : supabase.from('campaigns').insert(payload);
+    if (campaignId) query = query.select('id');
+    const { data, error } = await query;
+    if (error) throw error;
+    if (campaignId && !data?.length) throw new Error('This campaign is no longer a draft or is not accessible to this sponsor.');
+    resetSponsorCampaignForm();
+    setSponsorCampaignStatus(campaignId ? 'Draft updated. It still requires funding verification and admin activation.' : 'Draft created. It is not active, funded, or visible to members.');
+    await loadSponsorWorkspace(signedInMember);
+  } catch (error) {
+    console.error('Sponsor campaign save failed:', error);
+    setSponsorCampaignStatus(error.message || 'Could not save campaign draft.', true);
+  } finally {
+    sponsorCampaignSave.disabled = false;
+    sponsorCampaignSave.textContent = sponsorCampaignId?.value ? 'Update draft' : 'Save draft';
+  }
+});
+sponsorCampaignCancel?.addEventListener('click', resetSponsorCampaignForm);
+
 async function loadMemberDashboard(user) {
   if (!user) return;
   signedInMember = user;
   if (sponsorClaimStatus) sponsorClaimStatus.textContent = 'Use the button to check for approved applications submitted with your verified account email.';
+  void loadSponsorWorkspace(user);
   if (memberDisplayNameInput) memberDisplayNameInput.value = user.user_metadata?.display_name || user.email?.split('@')[0] || '';
   addEmptyMessage(campaignList, 'Loading active campaigns…');
   addEmptyMessage(activityList, 'Loading your activity…');
@@ -1227,6 +1448,9 @@ function setSignedIn(user) {
   } else {
     accountEmail.textContent = '';
     if (sponsorClaimList) sponsorClaimList.replaceChildren();
+    ownedSponsorProfiles = [];
+    if (sponsorCampaignList) addEmptyMessage(sponsorCampaignList, 'Sign in to manage sponsor campaigns.');
+    if (sponsorCampaignForm) sponsorCampaignForm.hidden = true;
     if (sponsorClaimStatus) sponsorClaimStatus.textContent = 'Sign in to claim an approved sponsor application.';
     if (rewardBalance) rewardBalance.textContent = '₱0.00';
     if (verifiedViews) verifiedViews.textContent = '0';
