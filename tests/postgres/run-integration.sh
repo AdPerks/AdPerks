@@ -58,6 +58,10 @@ echo "::group::Apply provider configuration audit hash-chain migration"
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225030000_hash_provider_configuration_audit.sql
 echo "::endgroup::"
 
+echo "::group::Apply campaign reservation floor guard"
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225040000_guard_campaign_member_pool_reservations.sql
+echo "::endgroup::"
+
 echo "::group::Verify admin provider configuration and immutable audit history"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-provider-configuration-audit.sql
 echo "::endgroup::"
@@ -80,6 +84,10 @@ echo "::endgroup::"
 
 echo "::group::Run PostgreSQL ledger lifecycle checks"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-ledger-lifecycle.sql
+echo "::endgroup::"
+
+echo "::group::Verify concurrent campaign pool reduction versus reward reservation"
+bash tests/postgres/assert-campaign-pool-reservation-concurrency.sh
 echo "::endgroup::"
 
 echo "::group::Verify concurrent stale campaign lifecycle updates"
