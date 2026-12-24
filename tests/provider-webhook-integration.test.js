@@ -103,6 +103,25 @@ test('client-supplied campaign and reward fields never cross the trust boundary'
   assert.equal(calls.rewardWrites, 0);
 });
 
+test('oversized event identifiers and references are rejected before campaign lookup', async t => {
+  const cases = [
+    { ...event, eventId: 'e'.repeat(257) },
+    { ...event, placementRef: 'p'.repeat(513) },
+    { ...event, eventType: 't'.repeat(65) }
+  ];
+  for (const payload of cases) {
+    await t.test('rejects oversized event field', async () => {
+      const { handler, calls } = createHarness();
+      const response = await handler(request(payload));
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).code, 'invalid_event');
+      assert.equal(calls.resolved.length, 0);
+      assert.equal(calls.persisted.length, 0);
+      assert.equal(calls.rewardWrites, 0);
+    });
+  }
+});
+
 test('inactive, unfunded, or policy-ineligible campaign is acknowledged without persistence', async t => {
   for (const campaign of [
     { id: 'campaign-a', status: 'paused', funded: true, providerEligible: true },
