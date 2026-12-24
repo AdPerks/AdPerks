@@ -146,6 +146,7 @@ test('real signature verification reaches only the review-candidate persistence 
   assert.deepEqual(candidates, [{
     providerName: 'standard-webhooks-fixture',
     providerEventId: 'evt-standard-e2e',
+    placementRef: 'placement-configured-server-side',
     campaignId: 'server-campaign',
     eventType: 'impression',
     occurredAt: now,
