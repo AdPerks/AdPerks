@@ -32,3 +32,9 @@ test('password recovery controls are revealed only in sign-in mode or after a ve
   assert.match(app, /if \(recoveryForm\) recoveryForm\.hidden = true/);
   assert.match(app, /event === 'PASSWORD_RECOVERY'[\s\S]*?Password reset link verified/);
 });
+
+test('signing out clears and hides any active password recovery state', () => {
+  const signedOutBranch = app.split('  } else {\n    dashboardRequestVersion += 1;')[1]?.split('\n  }\n}')[0] || '';
+  assert.match(signedOutBranch, /recoveryForm\) recoveryForm\.hidden = true/);
+  assert.match(signedOutBranch, /recoveryPasswordInput\) recoveryPasswordInput\.value = ''/);
+});
