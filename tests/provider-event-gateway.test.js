@@ -36,6 +36,19 @@ function setup(overrides = {}) {
   return { gateway, calls };
 }
 
+test('validates provider namespace and event-time policy configuration at construction', () => {
+  for (const providerName of ['', '   ', ' padded ', 'x'.repeat(65), null]) {
+    assert.throws(() => setup({ providerName }), /providerName must be a non-empty canonical string/);
+  }
+  for (const maxEventAgeMs of [-1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => setup({ maxEventAgeMs }), /maxEventAgeMs must be a non-negative safe integer/);
+  }
+  for (const futureSkewMs of [-1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => setup({ futureSkewMs }), /futureSkewMs must be a non-negative safe integer/);
+  }
+  assert.doesNotThrow(() => setup({ providerName: 'x'.repeat(64), maxEventAgeMs: 0, futureSkewMs: 0 }));
+});
+
 const request = rawBody => ({
   method: 'POST',
   contentType: 'application/json; charset=utf-8',
