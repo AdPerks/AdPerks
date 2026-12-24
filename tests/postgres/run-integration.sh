@@ -37,12 +37,12 @@ echo "::group::Apply SHA-256 audit-chain migration"
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224235930_add_reward_ledger_audit_hash_chain.sql
 echo "::endgroup::"
 
-echo "::group::Verify PostgreSQL hash-chain backfill, append, and tamper detection"
-psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-hash-chain.sql
-echo "::endgroup::"
-
 echo "::group::Run PostgreSQL ledger lifecycle and portfolio reconciliation checks"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-ledger-lifecycle.sql
+echo "::endgroup::"
+
+echo "::group::Verify PostgreSQL hash-chain backfill, append, and tamper detection"
+psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-hash-chain.sql
 echo "::endgroup::"
 
 echo "::group::Run real concurrent reservation transactions"
