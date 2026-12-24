@@ -172,7 +172,79 @@ begin
 end
 $$;
 
-do $$
+-- Campaign lifecycle transitions are enforced by the real PostgreSQL trigger.
+do $
+declare
+  v_failed boolean := false;
+begin
+  update public.campaigns
+    set status = 'paused'
+    where id = '20000000-0000-4000-8000-000000000003'
+      and status = 'active';
+  if not found then
+    raise exception 'Active campaign did not transition to paused';
+  end if;
+
+  update public.campaigns
+    set status = 'completed'
+    where id = '20000000-0000-4000-8000-000000000003'
+      and status = 'paused';
+  if not found then
+    raise exception 'Paused campaign did not transition to completed';
+  end if;
+
+  begin
+    update public.campaigns
+      set status = 'active'
+      where id = '20000000-0000-4000-8000-000000000003';
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Terminal completed campaign was allowed to reactivate';
+  end if;
+
+  update public.campaigns
+    set status = 'paused'
+    where id = '20000000-0000-4000-8000-000000000004'
+      and status = 'active';
+  if not found then
+    raise exception 'Second active campaign did not transition to paused';
+  end if;
+
+  update public.campaigns
+    set status = 'cancelled'
+    where id = '20000000-0000-4000-8000-000000000004'
+      and status = 'paused';
+  if not found then
+    raise exception 'Paused campaign did not transition to cancelled';
+  end if;
+
+  insert into public.campaigns (id, member_pool, reward_per_view, currency, status)
+  values ('20000000-0000-4000-8000-000000000005', 100.00, 10.00, 'PHP', 'draft');
+
+  update public.campaigns
+    set status = 'cancelled'
+    where id = '20000000-0000-4000-8000-000000000005';
+  if not found then
+    raise exception 'Draft campaign could not be cancelled';
+  end if;
+
+  v_failed := false;
+  begin
+    update public.campaigns
+      set status = 'active'
+      where id = '20000000-0000-4000-8000-000000000005';
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Cancelled draft campaign was allowed to activate';
+  end if;
+end
+$;
+
+do $
 declare
   v_issues integer;
 begin
