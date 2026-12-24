@@ -1,6 +1,6 @@
 # Provider integration acceptance matrix
 
-Status: pre-integration test plan. These are required scenarios for a future provider adapter; they are not evidence that a provider is connected or that production events are authenticated.
+Status: partially implemented development test plan. Isolated PostgreSQL tests now cover disabled-by-default provider configuration, server-side placement mapping, pending evidence persistence, provider-scoped duplicate IDs, payload-conflict rejection, and concurrent delivery. These tests do not mean a provider is connected or production events are authenticated.
 
 ## Required test cases
 
@@ -27,6 +27,7 @@ A provider integration is not ready for launch until all of the following are tr
 - The provider's official webhook documentation is reviewed for signature bytes, headers, timestamp rules, retry behavior, event identifiers, and event semantics.
 - Secrets are stored only in server-side secret storage and are not exposed to browser code.
 - Automated tests cover every applicable scenario above using provider-documented fixtures.
+- The isolated database migration and RPC adapters are reviewed and applied only through an approved deployment process; no production migration has been run in this development batch.
 - An end-to-end test proves signature verification, replay protection, event idempotency, campaign mapping, review authorization, and single-credit ledger behavior.
 - Monitoring, redacted audit logs, rate limits, secret rotation, and incident response are configured.
 - A qualified adult project owner and deployment reviewer approve production configuration and any database migration.
