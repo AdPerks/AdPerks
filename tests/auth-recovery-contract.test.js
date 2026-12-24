@@ -38,3 +38,13 @@ test('signing out clears and hides any active password recovery state', () => {
   assert.match(signedOutBranch, /recoveryForm\) recoveryForm\.hidden = true/);
   assert.match(signedOutBranch, /recoveryPasswordInput\) recoveryPasswordInput\.value = ''/);
 });
+
+test('password recovery UI requires a verified Supabase user session', () => {
+  assert.match(app, /event === 'PASSWORD_RECOVERY' && session\?\.user/);
+  const start = app.indexOf("supabase.auth.onAuthStateChange((event, session) =>");
+  const end = app.indexOf("\n});", start);
+  assert.ok(start >= 0 && end > start, 'auth state listener should exist');
+  const listener = app.slice(start, end);
+  assert.match(listener, /if \(event === 'PASSWORD_RECOVERY' && session\?\.user\)/);
+  assert.match(listener, /recoveryForm\) recoveryForm\.hidden = false/);
+});
