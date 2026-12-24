@@ -21,7 +21,7 @@ test('funding confirmation is admin-only, pending-first, and immutable after con
   assert.match(migration, /new\.status\s*=\s*'confirmed'[\s\S]*?Funding must be created as pending/);
   assert.match(migration, /old\.status\s*=\s*'confirmed'[\s\S]*?Confirmed funding records are immutable/);
   assert.match(migration, /verification_method[\s\S]*?verification_note/);
-  assert.match(migration, /reward_pool\s*=\s*member_amount/);
+  assert.match(migration, /reward_pool\s*=\s*round\(confirmed_total\s*\*\s*0\.40,\s*2\)/);
 });
 
 test('campaign activation requires real confirmed funding and complete campaign terms', () => {
