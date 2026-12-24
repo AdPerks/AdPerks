@@ -43,18 +43,39 @@ insert into public.reward_ledger (
 ) values (
   '30000000-0000-4000-8000-000000000008',
   '20000000-0000-4000-8000-000000000004',
-  'reversal', 7.00, 'PHP', 'available',
+  'reversal', 8.00, 'PHP', 'available',
   '10000000-0000-4000-8000-000000000007', 'concurrent-same-key'
 );
 commit;
 SQL
 pid_b=$!
 
-wait "$pid_a"
-wait "$pid_b"
+set +e
+wait "$pid_a"; status_a=$?
+wait "$pid_b"; status_b=$?
+set -e
+
+if [[ "$status_a" -ne 0 || "$status_b" -eq 0 ]]; then
+  cat /tmp/adperks-reversal-idempotency-a.log /tmp/adperks-reversal-idempotency-b.log
+  echo "Expected first reversal to commit and conflicting same-key request to fail." >&2
+  exit 1
+fi
+
+# The exact same request remains a safe no-op after the conflicting retry.
+psql -v ON_ERROR_STOP=1 <<'SQL'
+insert into public.reward_ledger (
+  user_id, campaign_id, entry_type, amount, currency, status,
+  reversal_of_ledger_id, idempotency_key
+) values (
+  '30000000-0000-4000-8000-000000000008',
+  '20000000-0000-4000-8000-000000000004',
+  'reversal', 7.00, 'PHP', 'available',
+  '10000000-0000-4000-8000-000000000007', 'concurrent-same-key'
+);
+SQL
 
 psql -v ON_ERROR_STOP=1 <<'SQL'
-do $$
+do $
 declare
   v_ledger_rows integer;
   v_audit_rows integer;
