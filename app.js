@@ -233,7 +233,7 @@ function editSponsorCampaign(campaign) {
   sponsorCampaignForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-async function loadSponsorWorkspace(user, requestVersion) {
+async function loadSponsorWorkspace(user, requestVersion = dashboardRequestVersion) {
   if (!user || !sponsorWorkspace || requestVersion !== dashboardRequestVersion) return;
   sponsorWorkspace.hidden = false;
   if (sponsorCampaignList) addEmptyMessage(sponsorCampaignList, 'Loading your sponsor profiles…');
