@@ -11,7 +11,7 @@ const migration = readFileSync(
 test('campaign form enforces the 40/60 allocation and valid per-view reward', () => {
   assert.match(app, /sponsorBudget\s*\*\s*40/);
   assert.match(app, /sponsorBudget\s*-\s*expectedMemberPool/);
-  assert.match(app, /rewardPerView\s*>\s*memberPool/);
+  assert.match(app, /rewardPerView\s*>\s*0\s*&&\s*rewardPerView\s*>\s*memberPool/);
   assert.match(app, /rewardPerView\s*<\s*0/);
   assert.match(app, /status:\s*'draft'/);
   assert.match(app, /reward_per_view:\s*rewardPerView/);
