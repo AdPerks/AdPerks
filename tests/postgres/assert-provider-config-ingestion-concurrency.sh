@@ -93,8 +93,8 @@ fi
 
 # Campaign lifecycle changes must also serialize against provider ingestion.
 # Use an isolated campaign so this test does not reopen a terminal campaign fixture.
-lifecycle_campaign_id="20000000-0000-4000-8000-000000000103"
-lifecycle_member_id="30000000-0000-4000-8000-000000000103"
+lifecycle_campaign_id="20000000-0000-4000-8000-000000000104"
+lifecycle_member_id="30000000-0000-4000-8000-000000000104"
 lifecycle_placement="placement-campaign-lifecycle-race"
 
 psql -v ON_ERROR_STOP=1 <<SQL
