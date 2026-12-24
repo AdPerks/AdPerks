@@ -1429,7 +1429,7 @@ async function updateCampaignStatus(campaign, nextStatus, button) {
   const allowed = {
     draft: ['active', 'cancelled'],
     active: ['paused', 'completed'],
-    paused: ['active', 'completed', 'cancelled'],
+    paused: ['completed', 'cancelled'],
     completed: [],
     cancelled: []
   };
