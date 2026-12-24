@@ -218,14 +218,14 @@
                 <label>Campaign title<input id="campaign-title" type="text" maxlength="160" required placeholder="Campaign name"></label>
                 <label>Description<textarea id="campaign-description" rows="3" maxlength="3000" placeholder="Explain the campaign and its terms"></textarea></label>
                 <div class="campaign-form-grid">
-                  <label>Sponsor budget (PHP)<input id="campaign-budget" type="number" min="0" step="0.01" value="0" required></label>
+                  <label>Confirmed sponsor budget (PHP)<input id="campaign-budget" type="number" min="0" step="0.01" value="0" readonly aria-describedby="campaign-budget-help" required><small id="campaign-budget-help">Set automatically from independently confirmed sponsor funding. Do not enter a proposed or unverified amount.</small></label>
                   <label>Member pool (PHP · 40%)<input id="campaign-member-pool" type="number" min="0" step="0.01" value="0" readonly required></label>
                   <label>AdPerks pool (PHP · 60%)<input id="campaign-platform-pool" type="number" min="0" step="0.01" value="0" readonly required></label>
                   <label>Status<select id="campaign-status"><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
                   <label>Start date (optional)<input id="campaign-starts" type="datetime-local"></label>
                   <label>End date (optional)<input id="campaign-ends" type="datetime-local"></label>
                 </div>
-                <p class="campaign-form-note">The system automatically allocates 40% of the sponsor budget to members and 60% to AdPerks. Creating a campaign does not confirm sponsor payment or activate rewards.</p>
+                <p class="campaign-form-note">Confirmed sponsor funding determines the campaign budget. The database blocks activation unless confirmed funds cover the full budget, a sponsor is linked, and campaign dates and terms are complete. Allocation remains 40% members / 60% AdPerks. This control does not process payments or activate rewards.</p>
                 <div class="application-actions"><button class="button button-primary" id="campaign-save" type="submit">Save campaign</button><button class="admin-action" id="campaign-cancel-edit" type="button" hidden>Cancel edit</button></div>
                 <p id="campaign-form-status" class="admin-status" role="status" aria-live="polite">Campaign management is available to administrators only.</p>
               </form>
