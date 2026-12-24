@@ -73,5 +73,6 @@ test('privileged trigger functions are not directly executable by API roles', ()
 
 test('every write to an active campaign rechecks funding and allocation invariants', () => {
   assert.match(migration, /if new\.status = 'active' then/);
+  assert.match(migration, /Only an authorized AdPerks administrator can activate a campaign/);
   assert.doesNotMatch(migration, /new\.status = 'active' and \(tg_op = 'INSERT'/);
 });
