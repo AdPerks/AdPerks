@@ -95,5 +95,5 @@ begin
 end
 $$;
 SQL
-echo "PASS: two real PostgreSQL sessions raced; exactly one $60 reservation committed against a $100 pool."
+echo "PASS: two real PostgreSQL sessions raced; exactly one sixty-unit reservation committed against a 100-unit pool."
 echo "::endgroup::"
