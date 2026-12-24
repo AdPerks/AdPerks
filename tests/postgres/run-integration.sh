@@ -82,6 +82,10 @@ echo "::group::Run PostgreSQL ledger lifecycle checks"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-ledger-lifecycle.sql
 echo "::endgroup::"
 
+echo "::group::Verify concurrent stale campaign lifecycle updates"
+bash tests/postgres/assert-campaign-lifecycle-concurrency.sh
+echo "::endgroup::"
+
 echo "::group::Run source-linked reversal, idempotency, and rollback checks"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-reversal-invariants.sql
 echo "::endgroup::"
