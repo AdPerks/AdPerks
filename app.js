@@ -839,8 +839,16 @@ function setAdminVisibility(user) {
   const allowed = isAdPerksAdmin(user);
   if (adminNavLink) adminNavLink.hidden = !allowed;
   if (adminDashboard) adminDashboard.hidden = !allowed;
-  if (!allowed && sponsorApplicationsList) sponsorApplicationsList.replaceChildren();
-  if (!allowed && campaignViewsList) campaignViewsList.replaceChildren();
+  if (!allowed) {
+    sponsorApplicationsList?.replaceChildren();
+    campaignViewsList?.replaceChildren();
+    campaignAdminList?.replaceChildren();
+    fundingList?.replaceChildren();
+    fundingCampaignSelect?.replaceChildren(new Option('Administrator access required', ''));
+    fundingApplicationSelect?.replaceChildren(new Option('Administrator access required', ''));
+    adminCampaignRows = [];
+    adminSponsorProfiles = [];
+  }
   return allowed;
 }
 
