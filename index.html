@@ -8,7 +8,7 @@
   <title>AdPerks — Share attention. Share value.</title>
   <link rel="stylesheet" href="styles.css?v=royalblue03">
   <link rel="stylesheet" href="royal-blue.css?v=20261223-funding-4">
-  <script type="module" src="app.js?v=adperks27"></script>
+  <script type="module" src="app.js?v=adperks28"></script>
 </head>
 <body>
   <div id="app-shell" class="app-shell">
@@ -163,6 +163,43 @@
             <p id="dashboard-error" class="auth-status is-error" role="alert" hidden></p>
             <div class="dashboard-notice"><strong>Preview mode</strong><span>Campaigns are available to explore. Rewards, verified views, and payouts are not active. Displayed figures are previews, not earnings.</span></div>
             <section class="dashboard-box member-profile-box"><div class="dashboard-box-head"><h4>Profile</h4><span>Account</span></div><form id="member-profile-form"><label for="member-display-name">Display name</label><input id="member-display-name" name="display_name" type="text" maxlength="80" required><div class="auth-actions"><button class="button button-primary" id="member-profile-save" type="submit">Save profile</button><span id="member-profile-status" role="status" aria-live="polite"></span></div></form></section>\n            <section class="dashboard-box" id="sponsor-claim-box" aria-labelledby="sponsor-claim-title"><div class="dashboard-box-head"><h4 id="sponsor-claim-title">Sponsor account</h4><span>Approved applications</span></div><p class="campaign-form-note">If your sponsor application is approved, claim it using the same email address after confirming that email. The system will only link applications whose email matches your verified account.</p><div class="application-actions"><button class="button button-primary" id="sponsor-claim-button" type="button">Claim approved sponsor profile</button></div><p id="sponsor-claim-status" class="admin-status" role="status" aria-live="polite">Sign in to check your approved applications.</p><div id="sponsor-claim-list"></div></section>
+            <section class="dashboard-box" id="sponsor-workspace" aria-labelledby="sponsor-workspace-title" hidden>
+              <div class="dashboard-box-head"><h4 id="sponsor-workspace-title">Sponsor workspace</h4><span>Draft campaigns</span></div>
+              <p class="campaign-form-note">Create and manage campaign drafts for sponsor profiles linked to your account. Drafts are not active, are not shown to members, and do not represent confirmed funding.</p>
+              <form id="sponsor-campaign-form" class="campaign-admin-form" hidden>
+                <input id="sponsor-campaign-id" type="hidden">
+                <label for="sponsor-campaign-profile">Sponsor profile</label>
+                <select id="sponsor-campaign-profile" required></select>
+                <label for="sponsor-campaign-title">Campaign title</label>
+                <input id="sponsor-campaign-title" maxlength="120" required>
+                <label for="sponsor-campaign-description">Campaign description and requirements</label>
+                <textarea id="sponsor-campaign-description" minlength="20" maxlength="2000" rows="4" required></textarea>
+                <div class="campaign-form-grid">
+                  <label for="sponsor-campaign-budget">Proposed campaign budget (PHP)
+                    <input id="sponsor-campaign-budget" type="number" min="0" step="0.01" value="0.00" required>
+                  </label>
+                  <label for="sponsor-campaign-reward-rate">Proposed reward per verified view (PHP)
+                    <input id="sponsor-campaign-reward-rate" type="number" min="0" step="0.01" value="0.00" required>
+                  </label>
+                  <label for="sponsor-campaign-member-pool">Member allocation (40%)
+                    <input id="sponsor-campaign-member-pool" type="number" value="0.00" readonly>
+                  </label>
+                  <label for="sponsor-campaign-platform-pool">AdPerks allocation (60%)
+                    <input id="sponsor-campaign-platform-pool" type="number" value="0.00" readonly>
+                  </label>
+                  <label for="sponsor-campaign-starts">Proposed start
+                    <input id="sponsor-campaign-starts" type="datetime-local">
+                  </label>
+                  <label for="sponsor-campaign-ends">Proposed end
+                    <input id="sponsor-campaign-ends" type="datetime-local">
+                  </label>
+                </div>
+                <p class="campaign-form-note">The 40/60 split is a proposal only. Funding must be independently confirmed before an administrator can activate a campaign.</p>
+                <div class="application-actions"><button class="button button-primary" id="sponsor-campaign-save" type="submit">Save draft</button><button class="admin-action" id="sponsor-campaign-cancel" type="button" hidden>Cancel edit</button></div>
+                <p id="sponsor-campaign-status" class="admin-status" role="status" aria-live="polite">Create a draft campaign.</p>
+              </form>
+              <div id="sponsor-campaign-list"><p class="empty-state">Loading sponsor campaigns…</p></div>
+            </section>
             <div class="dashboard-stats">
               <article><span>Available rewards</span><strong id="available-rewards">₱0.00</strong><small id="rewards-caption">Ledger balance · not a payout</small></article>
               <article><span>Verified views</span><strong id="verified-views">0</strong><small>Verified activity</small></article>
