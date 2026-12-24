@@ -49,6 +49,10 @@ echo "::group::Verify provider event persistence, placement mapping, and idempot
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-provider-event-ingestion.sql
 echo "::endgroup::"
 
+echo "::group::Verify concurrent provider event deduplication"
+bash tests/postgres/assert-provider-event-concurrency.sh
+echo "::endgroup::"
+
 echo "::group::Run PostgreSQL ledger lifecycle checks"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-ledger-lifecycle.sql
 echo "::endgroup::"
