@@ -36,6 +36,10 @@ create trigger provider_ingestion_audit_immutable
 before update or delete on private.provider_ingestion_audit
 for each row execute function private.reject_provider_audit_mutation();
 
+create trigger provider_ingestion_audit_no_truncate
+before truncate on private.provider_ingestion_audit
+for each statement execute function private.reject_provider_audit_mutation();
+
 create or replace function private.admin_configure_provider_ingestion(
   p_provider_name text,
   p_policy_approved boolean,
