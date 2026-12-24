@@ -752,3 +752,11 @@ html,body,#app-shell.app-shell,.app-content,.app-view{background:#F2F6FF;color:#
   .app-view .dashboard-stats{grid-template-columns:1fr 1fr}
   .app-view .float-tag{max-width:42%}
 }
+
+
+/* Campaign view review queue */
+#campaign-view-review-panel{background:#f4f7f1;border:1px solid #dce6d8}
+#campaign-view-review-panel .campaign-form-note{margin:0 0 12px}
+#campaign-view-review-panel .admin-heading{align-items:center}
+#campaign-view-review-panel .admin-heading .admin-action{flex-shrink:0}
+@media(max-width:760px){#campaign-view-review-panel .admin-heading .admin-action{width:100%}}
