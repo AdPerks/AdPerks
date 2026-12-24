@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
-test('admin dashboard requests are invalidated when the active account changes', () => {
+test('admin dashboard requests are invalidated when account or administrator access changes', () => {
   assert.match(app, /let adminRequestVersion = 0/);
   const start = app.indexOf('function setSignedIn(user)');
   const end = app.indexOf('\nfunction setAuthMode', start);
   const handler = app.slice(start, end);
-  assert.match(handler, /const accountChanged = !signedIn \|\| signedInMember\?\.id !== user\?\.id;[\s\S]*?if \(accountChanged\) \{[\s\S]*?adminRequestVersion \+= 1/);
+  assert.match(handler, /const accountChanged = !signedIn \|\| signedInMember\?\.id !== user\?\.id;[\s\S]*?const adminAccessChanged = signedIn && isAdPerksAdmin\(signedInMember\) !== isAdPerksAdmin\(user\);[\s\S]*?if \(accountChanged \|\| adminAccessChanged\) adminRequestVersion \+= 1/);
 });
 test('admin campaign-view and sponsor-application reads ignore stale responses', () => {
   for (const name of ['loadCampaignViews', 'loadSponsorApplications']) {
@@ -70,8 +70,19 @@ test('same-account auth refreshes do not invalidate in-flight admin or member re
   const start = app.indexOf('function setSignedIn(user)');
   const end = app.indexOf('\nfunction setAuthMode', start);
   const handler = app.slice(start, end);
-  assert.match(handler, /const accountChanged = !signedIn \|\| signedInMember\?\.id !== user\?\.id;\s*if \(accountChanged\) \{\s*adminRequestVersion \+= 1;/);
-  const sameAccountReturn = handler.indexOf('if (!accountChanged) return;');
+  assert.match(handler, /if \(!accountChanged && !adminAccessChanged\) return/);
+  const sameAccountReturn = handler.indexOf('if (!accountChanged && !adminAccessChanged) return;');
   assert.ok(sameAccountReturn >= 0, 'same-account auth events should skip a full dashboard reload');
   assert.ok(sameAccountReturn < handler.indexOf('void loadMemberDashboard(user)'), 'same-account return must precede dashboard reload');
+});
+
+
+test('administrator role changes invalidate stale admin requests and reload newly granted access', () => {
+  const start = app.indexOf('function setSignedIn(user)');
+  const end = app.indexOf('\nfunction setAuthMode', start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const adminAccessChanged = signedIn && isAdPerksAdmin\(signedInMember\) !== isAdPerksAdmin\(user\)/);
+  assert.match(handler, /if \(accountChanged \|\| adminAccessChanged\) adminRequestVersion \+= 1/);
+  assert.match(handler, /signedInMember = user/);
+  assert.match(handler, /if \(isAdPerksAdmin\(user\)\) \{/);
 });
