@@ -15,7 +15,10 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
+declare
+  total_budget numeric(14,2);
+  member_amount numeric(14,2);
 begin
   if (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin' then
     raise exception 'Only an authorized AdPerks administrator can confirm sponsor funding';
@@ -57,25 +60,29 @@ begin
       raise exception 'A valid verification source and audit note are required';
     end if;
 
-    new.verified_at := coalesce(new.verified_at, now());
-    new.received_at := coalesce(new.received_at, new.verified_at);
-    new.confirmed_by := auth.uid();
-
     update public.campaigns
-      set sponsor_budget = sponsor_budget + new.amount,
-          member_pool = member_pool + round(new.amount * 0.15, 2),
-          platform_pool = platform_pool + (new.amount - round(new.amount * 0.15, 2)),
-          updated_at = now()
-      where id = new.campaign_id;
+      set sponsor_budget = coalesce(sponsor_budget, 0) + new.amount
+      where id = new.campaign_id
+      returning sponsor_budget into total_budget;
     if not found then
       raise exception 'Campaign not found';
     end if;
+
+    member_amount := round(total_budget * 0.40, 2);
+    update public.campaigns
+      set member_pool = member_amount,
+          platform_pool = total_budget - member_amount
+      where id = new.campaign_id;
+
+    new.verified_at := coalesce(new.verified_at, now());
+    new.received_at := coalesce(new.received_at, new.verified_at);
+    new.confirmed_by := auth.uid();
   end if;
 
   new.updated_at := now();
   return new;
 end;
-$$;
+$;
 
 revoke all on function public.apply_confirmed_sponsor_funding() from public, anon, authenticated;
 
