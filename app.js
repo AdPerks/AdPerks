@@ -884,12 +884,16 @@ async function loadSponsorApplications() {
     followUpLink.textContent = 'Prepare follow-up email';
     followUpLink.setAttribute('aria-label', 'Prepare a follow-up email to ' + String(application.business_name || 'sponsor'));
     actions.append(followUpLink);
-    [['under_review','Mark under review'],['approved','Approve'],['rejected','Reject']].forEach(([value,label]) => {
+    const allowedTransitions = {
+      pending: [['under_review', 'Mark under review'], ['approved', 'Approve'], ['rejected', 'Reject']],
+      under_review: [['approved', 'Approve'], ['rejected', 'Reject']]
+    };
+    (allowedTransitions[application.status] || []).forEach(([value, label]) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'admin-action';
       button.textContent = label;
-      button.addEventListener('click', () => updateSponsorStatus(application.id, value, button));
+      button.addEventListener('click', () => updateSponsorStatus(application, value, button));
       actions.append(button);
     });
     const history = document.createElement('div');
@@ -925,21 +929,49 @@ async function loadSponsorApplications() {
   if (adminStatus) adminStatus.textContent = data.length + ' application(s) loaded. Showing up to 100 newest submissions.';
 }
 
-async function updateSponsorStatus(id, status, button) {
+async function updateSponsorStatus(application, nextStatus, button) {
   const { data, error: authError } = await supabase.auth.getUser();
   if (authError || !isAdPerksAdmin(data?.user)) {
     if (adminStatus) adminStatus.textContent = 'Access denied.';
     return;
   }
-  button.disabled = true;
-  const { error } = await supabase.from('sponsor_applications').update({ status }).eq('id', id);
-  button.disabled = false;
-  if (error) {
-    console.error('Sponsor status update failed:', error);
+
+  const transitions = {
+    pending: ['under_review', 'approved', 'rejected'],
+    under_review: ['approved', 'rejected']
+  };
+  const currentStatus = application?.status;
+  if (!application?.id || !transitions[currentStatus]?.includes(nextStatus)) {
     if (adminStatus) {
-      adminStatus.textContent = 'Could not update status. Check administrator permissions.';
+      adminStatus.textContent = 'This application status can no longer be changed through this action. Refresh the queue.';
       adminStatus.classList.add('is-error');
     }
+    return;
+  }
+
+  button.disabled = true;
+  const originalLabel = button.textContent;
+  button.textContent = 'Saving…';
+  if (adminStatus) {
+    adminStatus.textContent = 'Updating application status…';
+    adminStatus.classList.remove('is-error');
+  }
+  const { data: updatedRows, error } = await supabase.from('sponsor_applications')
+    .update({ status: nextStatus })
+    .eq('id', application.id)
+    .eq('status', currentStatus)
+    .select('id');
+  if (error || !updatedRows?.length) {
+    console.error('Sponsor status update failed:', error);
+    if (adminStatus) {
+      adminStatus.textContent = error
+        ? 'Could not update status: ' + error.message
+        : 'The application changed elsewhere. Refreshing the latest status.';
+      adminStatus.classList.add('is-error');
+    }
+    button.disabled = false;
+    button.textContent = originalLabel;
+    if (!error) await loadSponsorApplications();
     return;
   }
   await loadSponsorApplications();
