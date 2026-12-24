@@ -8,7 +8,8 @@ insert into public.campaigns (
   id, member_pool, reward_per_view, currency, status, sponsor_budget, starts_at, ends_at
 ) values
   ('20000000-0000-4000-8000-000000000101', 100.00, 1.00, 'PHP', 'active', 250.00, now() - interval '1 day', now() + interval '1 day'),
-  ('20000000-0000-4000-8000-000000000102', 100.00, 1.00, 'PHP', 'active', 250.00, now() - interval '1 day', now() + interval '1 day')
+  ('20000000-0000-4000-8000-000000000102', 100.00, 1.00, 'PHP', 'active', 250.00, now() - interval '1 day', now() + interval '1 day'),
+  ('20000000-0000-4000-8000-000000000103', 100.00, 1.00, 'PHP', 'active', 250.00, now() - interval '1 day', now() + interval '1 day')
 on conflict (id) do nothing;
 
 insert into private.provider_ingestion_providers (
@@ -23,6 +24,7 @@ insert into private.provider_placements (
 ) values
   ('fixture-provider-a', 'placement-member-a', '20000000-0000-4000-8000-000000000101', '30000000-0000-4000-8000-000000000101', false),
   ('fixture-provider-a', 'placement-member-b', '20000000-0000-4000-8000-000000000102', '30000000-0000-4000-8000-000000000102', false),
+  ('fixture-provider-a', 'placement-member-draft', '20000000-0000-4000-8000-000000000103', '30000000-0000-4000-8000-000000000101', false),
   ('fixture-provider-b', 'placement-member-a', '20000000-0000-4000-8000-000000000101', '30000000-0000-4000-8000-000000000101', false)
 on conflict (provider_name, placement_ref) do nothing;
 
@@ -137,31 +139,36 @@ begin
 
 
 -- Campaign lifecycle changes are re-evaluated for every incoming event.
+-- Use independent campaign fixtures: paused/completed states are intentionally irreversible.
 do $campaign_lifecycle$
 declare
   v_outcome text;
 begin
+  update private.provider_placements set enabled = true
+    where provider_name = 'fixture-provider-a' and placement_ref = 'placement-member-b';
   update public.campaigns set status = 'paused'
-    where id = '20000000-0000-4000-8000-000000000101';
+    where id = '20000000-0000-4000-8000-000000000102';
   select outcome into v_outcome from public.persist_provider_event_candidate(
-    'fixture-provider-a', 'provider-paused-campaign', 'placement-member-a',
+    'fixture-provider-a', 'provider-paused-campaign', 'placement-member-b',
     'impression', now(), 'provider-paused-campaign'
   );
   if v_outcome <> 'event_not_eligible' then
     raise exception 'Paused campaign accepted a provider event: %', v_outcome;
   end if;
 
+  update private.provider_placements set enabled = true
+    where provider_name = 'fixture-provider-a' and placement_ref = 'placement-member-draft';
   update public.campaigns set status = 'draft'
-    where id = '20000000-0000-4000-8000-000000000101';
+    where id = '20000000-0000-4000-8000-000000000103';
   select outcome into v_outcome from public.persist_provider_event_candidate(
-    'fixture-provider-a', 'provider-draft-campaign', 'placement-member-a',
+    'fixture-provider-a', 'provider-draft-campaign', 'placement-member-draft',
     'impression', now(), 'provider-draft-campaign'
   );
   if v_outcome <> 'event_not_eligible' then
     raise exception 'Draft campaign accepted a provider event: %', v_outcome;
   end if;
 
-  update public.campaigns set status = 'active', sponsor_budget = 0
+  update public.campaigns set sponsor_budget = 0
     where id = '20000000-0000-4000-8000-000000000101';
   select outcome into v_outcome from public.persist_provider_event_candidate(
     'fixture-provider-a', 'provider-depleted-budget', 'placement-member-a',
@@ -211,9 +218,9 @@ begin
     raise exception 'Expired campaign accepted a provider event: %', v_outcome;
   end if;
 
-  -- Restore the disposable fixture for the independent concurrency test.
+  -- Restore only mutable budget/date fields on the active disposable fixture.
   update public.campaigns
-    set status = 'active', sponsor_budget = 250, member_pool = 100,
+    set sponsor_budget = 250, member_pool = 100,
         reward_per_view = 1, starts_at = now() - interval '1 day',
         ends_at = now() + interval '1 day'
     where id = '20000000-0000-4000-8000-000000000101';
