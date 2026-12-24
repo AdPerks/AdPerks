@@ -41,3 +41,13 @@ test('admin review and lifecycle mutations stop updating the UI after auth chang
     assert.match(body, /requestVersion !== adminRequestVersion/);
   }
 });
+
+test('account changes release submit buttons held by stale in-flight requests', () => {
+  const start = app.indexOf('function setSignedIn(user)');
+  const end = app.indexOf('\nfunction setAuthMode', start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const accountChanged = !signedIn \|\| signedInMember\?\.id !== user\?\.id/);
+  for (const selector of ['sponsorCampaignSave', 'memberProfileSave', 'campaignSaveButton']) {
+    assert.match(handler, new RegExp(selector + '\\.disabled = false'));
+  }
+});
