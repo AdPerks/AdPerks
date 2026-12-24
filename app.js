@@ -580,6 +580,8 @@ campaignList?.addEventListener('click', async (event) => {
   const button = event.target.closest('button[data-campaign-join]');
   if (!button || !signedInMember) return;
   const campaignId = button.dataset.campaignJoin;
+  const requestUser = signedInMember;
+  const requestVersion = dashboardRequestVersion;
   button.disabled = true;
   button.textContent = 'Joining…';
   const status = button.parentElement?.nextElementSibling;
@@ -588,11 +590,13 @@ campaignList?.addEventListener('click', async (event) => {
       campaign_id: campaignId,
       user_id: signedInMember.id
     });
+    if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== requestUser.id) return;
     if (error && error.code !== '23505') throw error;
     button.textContent = 'Joined';
     if (status) status.textContent = 'You have joined this campaign. This records participation only; no ad views or rewards are activated.';
   } catch (error) {
     console.error('Campaign join failed:', error);
+    if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== requestUser.id) return;
     button.disabled = false;
     button.textContent = 'Join campaign';
     if (status) status.textContent = error.message || 'Could not join this campaign. Please try again.';
@@ -602,6 +606,8 @@ campaignList?.addEventListener('click', async (event) => {
 memberProfileForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!signedInMember) return;
+  const requestUser = signedInMember;
+  const requestVersion = dashboardRequestVersion;
   const displayName = memberDisplayNameInput?.value.trim() || '';
   if (!displayName) {
     if (memberProfileStatus) memberProfileStatus.textContent = 'Enter a display name first.';
@@ -617,13 +623,15 @@ memberProfileForm?.addEventListener('submit', async (event) => {
       .update({ display_name: displayName })
       .eq('user_id', signedInMember.id);
     if (error) throw error;
+    if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== requestUser.id) return;
     if (memberName) memberName.textContent = displayName;
     if (memberProfileStatus) memberProfileStatus.textContent = 'Profile saved successfully.';
   } catch (error) {
     console.error('Member profile update failed:', error);
+    if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== requestUser.id) return;
     if (memberProfileStatus) memberProfileStatus.textContent = error.message || 'Could not save your profile. Please try again.';
   } finally {
-    if (memberProfileSave) {
+    if (requestVersion === dashboardRequestVersion && signedInMember?.id === requestUser.id && memberProfileSave) {
       memberProfileSave.disabled = false;
       memberProfileSave.textContent = 'Save profile';
     }
