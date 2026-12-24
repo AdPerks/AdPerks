@@ -337,6 +337,8 @@ sponsorCampaignForm?.addEventListener('submit', async event => {
     setSponsorCampaignStatus('A verified sponsor profile is required before creating a campaign.', true);
     return;
   }
+  const requestUser = signedInMember;
+  const requestVersion = dashboardRequestVersion;
   const sponsorId = sponsorCampaignProfile?.value || '';
   if (!ownedSponsorProfiles.some(profile => profile.id === sponsorId)) {
     setSponsorCampaignStatus('Choose a sponsor profile linked to your account.', true);
@@ -388,16 +390,20 @@ sponsorCampaignForm?.addEventListener('submit', async event => {
     if (campaignId) query = query.select('id');
     const { data, error } = await query;
     if (error) throw error;
+    if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== requestUser.id) return;
     if (campaignId && !data?.length) throw new Error('This campaign is no longer a draft or is not accessible to this sponsor.');
     resetSponsorCampaignForm();
     setSponsorCampaignStatus(campaignId ? 'Draft updated. It still requires funding verification and admin activation.' : 'Draft created. It is not active, funded, or visible to members.');
-    await loadSponsorWorkspace(signedInMember);
+    await loadSponsorWorkspace(requestUser, requestVersion);
   } catch (error) {
+    if (requestVersion !== dashboardRequestVersion || signedInMember?.id !== requestUser.id) return;
     console.error('Sponsor campaign save failed:', error);
     setSponsorCampaignStatus(error.message || 'Could not save campaign draft.', true);
   } finally {
-    sponsorCampaignSave.disabled = false;
-    sponsorCampaignSave.textContent = sponsorCampaignId?.value ? 'Update draft' : 'Save draft';
+    if (requestVersion === dashboardRequestVersion && signedInMember?.id === requestUser.id) {
+      sponsorCampaignSave.disabled = false;
+      sponsorCampaignSave.textContent = sponsorCampaignId?.value ? 'Update draft' : 'Save draft';
+    }
   }
 });
 sponsorCampaignCancel?.addEventListener('click', resetSponsorCampaignForm);
@@ -1462,7 +1468,9 @@ async function updateCampaignStatus(campaign, nextStatus, button) {
 
 campaignAdminForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
+  const requestVersion = adminRequestVersion;
   const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (requestVersion !== adminRequestVersion) return;
   if (authError || !isAdPerksAdmin(authData?.user)) {
     setCampaignFormStatus('Access denied. Admin role required.', true);
     return;
@@ -1532,6 +1540,7 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
       ? supabase.from('campaigns').update(payload).eq('id', campaignId).eq('status', 'draft').select('id').maybeSingle()
       : supabase.from('campaigns').insert(payload).select('id').maybeSingle();
     const { data: saved, error } = await query;
+    if (requestVersion !== adminRequestVersion) return;
     if (error) throw error;
     if (!saved) throw new Error('Campaign was not saved. It may no longer be an editable draft. Refresh and try again.');
     resetCampaignForm();
@@ -1539,10 +1548,11 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
     await loadAdminCampaigns();
     if (signedInMember) void loadMemberDashboard(signedInMember);
   } catch (error) {
+    if (requestVersion !== adminRequestVersion) return;
     console.error('Campaign save failed:', error);
     setCampaignFormStatus(error.message || 'Could not save campaign.', true);
   } finally {
-    if (campaignSaveButton) {
+    if (requestVersion === adminRequestVersion && campaignSaveButton) {
       campaignSaveButton.disabled = false;
       campaignSaveButton.textContent = document.querySelector('#campaign-id')?.value ? 'Update campaign' : 'Save campaign';
     }
