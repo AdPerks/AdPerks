@@ -61,12 +61,16 @@ echo "::group::Verify concurrent cross-campaign portfolio reconciliation"
 bash tests/postgres/assert-portfolio-concurrency.sh
 echo "::endgroup::"
 
+echo "::group::Verify PostgreSQL hash-chain backfill and append"
+psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-hash-chain.sql
+echo "::endgroup::"
+
 echo "::group::Verify audit rollback and committed hash-chain recovery"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-audit-rollback-recovery.sql
 echo "::endgroup::"
 
-echo "::group::Verify PostgreSQL hash-chain backfill, append, and tamper detection"
-psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-hash-chain.sql
+echo "::group::Verify PostgreSQL hash-chain tamper detection"
+psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-hash-chain-tamper.sql
 echo "::endgroup::"
 
 echo "::group::Run real concurrent reservation transactions"
