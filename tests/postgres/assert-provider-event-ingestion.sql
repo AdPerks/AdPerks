@@ -135,7 +135,7 @@ begin
     raise exception 'Disabled placement was not rejected: %', v_outcome;
   end if;
 
-  
+
 -- Campaign lifecycle changes are re-evaluated for every incoming event.
 do $campaign_lifecycle$
 declare
