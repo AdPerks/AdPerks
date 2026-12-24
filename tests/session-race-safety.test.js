@@ -46,3 +46,22 @@ test('member profile saves ignore stale account responses and cleanup', () => {
   assert.match(handler, /requestVersion !== dashboardRequestVersion \|\| signedInMember\?\.id !== requestUser\.id/);
   assert.match(handler, /requestVersion === dashboardRequestVersion && signedInMember\?\.id === requestUser\.id/);
 });
+
+test('sponsor campaign draft saves remain bound to the account that submitted them', () => {
+  const start = app.indexOf("sponsorCampaignForm?.addEventListener('submit'");
+  const end = app.indexOf("sponsorCampaignCancel?.addEventListener", start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const requestUser = signedInMember/);
+  assert.match(handler, /const requestVersion = dashboardRequestVersion/);
+  assert.match(handler, /await loadSponsorWorkspace\(requestUser, requestVersion\)/);
+  assert.match(handler, /requestVersion !== dashboardRequestVersion \|\| signedInMember\?\.id !== requestUser\.id/);
+});
+
+test('admin campaign draft saves stop stale UI updates after auth changes', () => {
+  const start = app.indexOf("campaignAdminForm?.addEventListener('submit'");
+  const end = app.indexOf("campaignCancelEdit?.addEventListener", start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const requestVersion = adminRequestVersion/);
+  assert.match(handler, /requestVersion !== adminRequestVersion/);
+  assert.match(handler, /requestVersion === adminRequestVersion/);
+});
