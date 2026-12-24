@@ -54,7 +54,7 @@ test('campaign lifecycle transitions are enforced at the database boundary', () 
   assert.match(lifecycleMigration, /old\.status = 'paused'[\s\S]*?new\.status in \('completed', 'cancelled'\)/i);
   assert.match(lifecycleMigration, /Campaign status transition from % to % is not allowed/i);
   assert.match(lifecycleMigration, /before update of status on public\.campaigns/i);
-  assert.match(lifecycleMigration, /old\.status is distinct from new\.status/i);
+  assert.match(lifecycleMigration, /old\.status is not distinct from new\.status/i);
   assert.doesNotMatch(lifecycleMigration, /drop table|truncate table|delete from public\.campaigns/i);
 });
 
