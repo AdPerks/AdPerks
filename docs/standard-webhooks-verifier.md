@@ -17,7 +17,7 @@ The signed bytes are exactly:
 webhook-id.webhook-timestamp.<exact raw request body bytes>
 ```
 
-The verifier uses Web Crypto HMAC verification and accepts timestamps within a configurable window (five minutes by default, maximum one hour). Multiple v1 signatures are supported so a provider can rotate secrets with an overlap period.
+The verifier uses Web Crypto HMAC verification, enforces the specification's 24–64-byte decoded secret length, and accepts timestamps within a configurable window (five minutes by default, maximum one hour). Multiple v1 signatures are supported so a provider can rotate secrets with an overlap period.
 
 ## Integration requirements
 
