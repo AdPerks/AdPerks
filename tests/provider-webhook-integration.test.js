@@ -188,3 +188,25 @@ test('campaign lookup and candidate persistence failures fail closed through HTT
     assert.equal(calls.rewardWrites, 0);
   });
 });
+
+test('candidate evidence is immutable and contains only server-mapped identifiers', async () => {
+  const { handler, calls } = createHarness();
+  const response = await handler(request({
+    ...event,
+    campaignId: 'attacker-campaign',
+    rewardAmount: 0.01,
+    providerName: 'attacker-provider',
+    verificationSource: 'client-asserted'
+  }));
+  assert.equal(response.status, 202);
+  const candidate = calls.persisted[0];
+  assert.equal(Object.isFrozen(candidate), true);
+  assert.equal(candidate.campaignId, 'server-campaign-001');
+  assert.equal(candidate.providerName, 'integration-fixture');
+  assert.equal(candidate.verificationSource, 'server_provider_signature');
+  assert.equal('rewardAmount' in candidate, false);
+  assert.equal('campaignId' in candidate && candidate.campaignId === 'attacker-campaign', false);
+  assert.throws(() => { candidate.campaignId = 'attacker-campaign'; }, TypeError);
+  assert.equal(candidate.campaignId, 'server-campaign-001');
+  assert.equal(calls.rewardWrites, 0);
+});
