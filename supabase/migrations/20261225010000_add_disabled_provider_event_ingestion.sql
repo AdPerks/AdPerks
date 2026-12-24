@@ -57,6 +57,59 @@ comment on table private.provider_ingestion_providers is
 comment on table private.provider_placements is
   'Server-only mapping from authenticated provider placement references to campaign and member identities.';
 
+create or replace function public.resolve_provider_event_placement(
+  p_provider_name text,
+  p_placement_ref text,
+  p_event_type text
+)
+returns table (
+  campaign_id uuid,
+  campaign_status text,
+  funded boolean,
+  provider_eligible boolean
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.role() is distinct from 'service_role' then
+    raise exception 'Only the server-side provider ingestion role may resolve provider placements';
+  end if;
+
+  return query
+    select
+      c.id,
+      c.status,
+      (c.sponsor_budget > 0 and c.member_pool > 0 and c.reward_per_view > 0),
+      (
+        p.enabled
+        and p.incentivized_traffic_approved
+        and p_event_type = any(p.allowed_event_types)
+        and pp.enabled
+        and c.status = 'active'
+        and c.sponsor_budget > 0
+        and c.member_pool > 0
+        and c.reward_per_view > 0
+        and (c.starts_at is null or c.starts_at <= now())
+        and (c.ends_at is null or c.ends_at > now())
+      )
+    from private.provider_ingestion_providers as p
+    join private.provider_placements as pp on pp.provider_name = p.provider_name
+    join public.campaigns as c on c.id = pp.campaign_id
+    where p.provider_name = p_provider_name
+      and pp.placement_ref = p_placement_ref;
+end;
+$function$;
+
+revoke all on function public.resolve_provider_event_placement(text, text, text)
+  from public, anon, authenticated;
+grant execute on function public.resolve_provider_event_placement(text, text, text)
+  to service_role;
+
+comment on function public.resolve_provider_event_placement(text, text, text) is
+  'Resolves a provider placement using server-only policy, placement, and campaign configuration.';
+
 create or replace function public.persist_provider_event_candidate(
   p_provider_name text,
   p_provider_event_id text,
