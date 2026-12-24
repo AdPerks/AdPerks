@@ -63,3 +63,13 @@ test('losing admin access clears privileged dashboard records and cached selecti
   assert.match(body, /adminCampaignRows = \[\]/);
   assert.match(body, /adminSponsorProfiles = \[\]/);
 });
+
+test('same-account auth refreshes do not invalidate in-flight admin or member requests', () => {
+  const start = app.indexOf('function setSignedIn(user)');
+  const end = app.indexOf('\nfunction setAuthMode', start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const accountChanged = !signedIn \|\| signedInMember\?\.id !== user\?\.id;\s*if \(accountChanged\) \{\s*adminRequestVersion \+= 1;/);
+  const sameAccountReturn = handler.indexOf('if (!accountChanged) return;');
+  assert.ok(sameAccountReturn >= 0, 'same-account auth events should skip a full dashboard reload');
+  assert.ok(sameAccountReturn < handler.indexOf('void loadMemberDashboard(user)'), 'same-account return must precede dashboard reload');
+});
