@@ -135,7 +135,13 @@ begin
 end;
 $function$;
 
-create or replace function public.review_campaign_view(
+-- Keep the privileged review implementation outside the exposed public API schema
+-- from the moment this migration is applied.
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.review_campaign_view(
   p_view_id uuid,
   p_decision text,
   p_review_note text
@@ -237,6 +243,26 @@ begin
   end if;
 end;
 $function$;
+
+revoke all on function private.review_campaign_view(uuid, text, text) from public, anon;
+grant execute on function private.review_campaign_view(uuid, text, text) to authenticated;
+
+-- Preserve the existing browser RPC, but make it SECURITY INVOKER only.
+create or replace function public.review_campaign_view(
+  p_view_id uuid,
+  p_decision text,
+  p_review_note text
+)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select private.review_campaign_view(p_view_id, p_decision, p_review_note);
+$function$;
+
+revoke all on function public.review_campaign_view(uuid, text, text) from public, anon;
+grant execute on function public.review_campaign_view(uuid, text, text) to authenticated;
 
 -- Keep the old tables intact, but prevent the old reward-writing RPC from
 -- creating a second, disconnected balance path.
