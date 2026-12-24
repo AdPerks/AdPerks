@@ -26,7 +26,7 @@ create or replace function public.log_sponsor_application_activity()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   if tg_op = 'INSERT' then
