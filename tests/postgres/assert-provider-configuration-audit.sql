@@ -130,6 +130,15 @@ begin
   if not v_failed then
     raise exception 'Provider configuration audit rows were mutable';
   end if;
+  v_failed := false;
+  begin
+    truncate table private.provider_ingestion_audit;
+  exception when others then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'Provider configuration audit history could be truncated';
+  end if;
 end
 $immutable_audit$;
 
