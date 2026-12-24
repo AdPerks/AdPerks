@@ -74,6 +74,54 @@ begin
     raise exception 'Clean audit history unexpectedly produced % verifier issues', v_issues;
   end if;
 
+  -- A failed transaction must roll back both the ledger mutation and its
+  -- audit append. A later committed mutation must recover the chain normally.
+  begin;
+    update public.reward_ledger
+      set status = 'paid'
+      where id = v_ledger_id;
+  rollback;
+
+  select count(*) into v_rows
+    from private.reward_ledger_audit
+    where ledger_id = v_ledger_id;
+  if v_rows <> 2 then
+    raise exception 'Rolled-back status update left an audit event; expected 2, found %', v_rows;
+  end if;
+
+  select count(*) into v_issues from private.verify_reward_ledger_audit();
+  if v_issues <> 0 then
+    raise exception 'Audit chain did not remain valid after rollback; verifier issues %', v_issues;
+  end if;
+
+  update public.reward_ledger
+    set status = 'reversed'
+    where id = v_ledger_id;
+
+  select count(*) into v_rows
+    from private.reward_ledger_audit
+    where ledger_id = v_ledger_id;
+  if v_rows <> 3 then
+    raise exception 'Committed recovery update should append exactly one audit event; found %', v_rows;
+  end if;
+
+  select count(*) into v_issues from private.verify_reward_ledger_audit();
+  if v_issues <> 0 then
+    raise exception 'Committed recovery did not restore a valid audit chain; verifier issues %', v_issues;
+  end if;
+
+  if exists (
+    select 1
+    from private.reward_ledger_audit a
+    where a.ledger_id = v_ledger_id
+      and a.entry_hash is distinct from private.reward_ledger_audit_hash(
+        a.audit_id, a.ledger_id, a.operation, a.actor_user_id, a.actor_role,
+        a.old_entry, a.new_entry, a.transaction_id, a.created_at, a.previous_hash
+      )
+  ) then
+    raise exception 'Recovered audit chain contains an invalid SHA-256 entry hash';
+  end if;
+
   -- Simulate a privileged single-row edit to prove the verifier detects it.
   alter table private.reward_ledger_audit disable trigger reward_ledger_audit_append_only;
   update private.reward_ledger_audit
