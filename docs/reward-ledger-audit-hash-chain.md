@@ -55,3 +55,35 @@ ledger's latest `(ledger_id, audit_id, entry_hash)` to a separately controlled,
 append-only system. No external anchor is configured by this migration. Do not
 treat a green application test suite as proof that a database owner could not
 rewrite history.
+
+## Real PostgreSQL integration tests
+
+The GitHub Actions workflow `.github/workflows/postgres-integration.yml` starts a
+disposable PostgreSQL 17 service container for each run. It applies the actual
+reward-ledger audit, reservation, and SHA-256 hash-chain migrations to a small
+fixture schema; it does not connect to Supabase or any production database.
+
+The integration script verifies:
+
+- Backfilling a real pre-existing audit row and appending a subsequent row
+  through the database trigger.
+- PostgreSQL-side SHA-256 recomputation and clean verifier output.
+- Detection of a modified audit snapshot and a broken hash-chain link.
+- Two independent PostgreSQL sessions racing to reserve the same campaign
+  budget; only one transaction may commit when both requests would exceed it.
+
+Run locally against a disposable PostgreSQL database with `psql` available:
+
+```sh
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGPASSWORD=postgres \
+  PGDATABASE=adperks_test bash tests/postgres/run-integration.sh
+```
+
+The GitHub-hosted standard runner and service container are ephemeral. Public
+repository standard runners are free under GitHub's current Actions policy;
+no paid Supabase branch, hosted database, or additional external service is
+created. For a private repository, Actions usage can consume the account's
+included compute allowance, so check the repository visibility and billing
+settings before enabling paid usage. This workflow itself does not configure
+a larger runner or any paid resource.
+
