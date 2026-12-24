@@ -9,7 +9,7 @@ insert into public.campaigns (
 ) values
   ('20000000-0000-4000-8000-000000000101', 100.00, 1.00, 'PHP', 'active', 250.00, now() - interval '1 day', now() + interval '1 day'),
   ('20000000-0000-4000-8000-000000000102', 100.00, 1.00, 'PHP', 'active', 250.00, now() - interval '1 day', now() + interval '1 day'),
-  ('20000000-0000-4000-8000-000000000103', 100.00, 1.00, 'PHP', 'active', 250.00, now() - interval '1 day', now() + interval '1 day')
+  ('20000000-0000-4000-8000-000000000103', 100.00, 1.00, 'PHP', 'draft', 250.00, now() - interval '1 day', now() + interval '1 day')
 on conflict (id) do nothing;
 
 insert into private.provider_ingestion_providers (
@@ -158,8 +158,6 @@ begin
 
   update private.provider_placements set enabled = true
     where provider_name = 'fixture-provider-a' and placement_ref = 'placement-member-draft';
-  update public.campaigns set status = 'draft'
-    where id = '20000000-0000-4000-8000-000000000103';
   select outcome into v_outcome from public.persist_provider_event_candidate(
     'fixture-provider-a', 'provider-draft-campaign', 'placement-member-draft',
     'impression', now(), 'provider-draft-campaign'
