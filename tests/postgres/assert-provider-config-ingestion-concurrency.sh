@@ -39,7 +39,7 @@ select public.admin_configure_provider_ingestion(
   '$provider', false, '{}'::text[],
   'Concurrent policy revocation versus provider ingestion test'
 );
-\\! touch /tmp/adperks-provider-policy-lock-held
+\! touch /tmp/adperks-provider-policy-lock-held
 select pg_sleep(1);
 commit;
 SQL
@@ -90,7 +90,7 @@ select public.admin_configure_provider_placement(
   '$provider', 'placement-member-a', '$campaign_id', '$member_id',
   'Concurrent placement remap versus provider ingestion test'
 );
-\\! touch /tmp/adperks-provider-placement-lock-held
+\! touch /tmp/adperks-provider-placement-lock-held
 select pg_sleep(1);
 commit;
 SQL
@@ -156,7 +156,7 @@ begin;
 update public.campaigns
 set status = 'paused'
 where id = '$lifecycle_campaign_id';
-\\! touch /tmp/adperks-provider-campaign-lock-held
+\! touch /tmp/adperks-provider-campaign-lock-held
 select pg_sleep(1);
 commit;
 SQL
