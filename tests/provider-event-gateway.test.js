@@ -169,3 +169,29 @@ test('returns service unavailable when the trusted clock throws', async () => {
   assert.equal(calls.resolved.length, 0);
   assert.equal(calls.candidates.length, 0);
 });
+
+test('rejects fractional, negative, and unsafe event timestamps before lookup', async t => {
+  for (const occurredAt of [now - 0.5, -1, Number.MAX_SAFE_INTEGER + 1]) {
+    await t.test(String(occurredAt), async () => {
+      const { gateway, calls } = setup({
+        parseEvent: async () => ({ ...validEvent, occurredAt })
+      });
+      const result = await gateway.handle(request());
+      assert.equal(result.status, 400);
+      assert.equal(result.body.code, 'invalid_event');
+      assert.equal(calls.resolved.length, 0);
+      assert.equal(calls.candidates.length, 0);
+    });
+  }
+});
+
+test('rejects unsafe trusted clock values without campaign lookup', async t => {
+  for (const clockValue of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const { gateway, calls } = setup({ now: () => clockValue });
+    const result = await gateway.handle(request());
+    assert.equal(result.status, 503);
+    assert.equal(result.body.code, 'clock_unavailable');
+    assert.equal(calls.resolved.length, 0);
+    assert.equal(calls.candidates.length, 0);
+  }
+});
