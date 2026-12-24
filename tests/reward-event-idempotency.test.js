@@ -14,11 +14,11 @@ const providerScopeMigration = readFileSync(
 test('provider event IDs are unique and duplicate ledger credits per view are blocked', () => {
   assert.match(
     migration,
-    /create unique index if not exists campaign_views_provider_event_id_key\\s+on public\\.campaign_views\\s*\\(provider_event_id\\)/i
+    /create unique index if not exists campaign_views_provider_event_id_key\s+on public\.campaign_views\s*\(provider_event_id\)/i
   );
   assert.match(
     migration,
-    /create unique index if not exists reward_ledger_view_id_key\\s+on public\\.reward_ledger\\s*\\(view_id\\)/i
+    /create unique index if not exists reward_ledger_view_id_key\s+on public\.reward_ledger\s*\(view_id\)/i
   );
 });
 
@@ -30,15 +30,15 @@ test('idempotency migration documents nullable event IDs and is safe to rerun', 
 test('provider event idempotency is scoped by provider namespace', () => {
   assert.match(
     providerScopeMigration,
-    /drop index if exists public\\.campaign_views_provider_event_id_key/i
+    /drop index if exists public\.campaign_views_provider_event_id_key/i
   );
   assert.match(
     providerScopeMigration,
-    /create unique index campaign_views_provider_event_id_key\\s+on public\\.campaign_views\\s*\\(provider_name,\\s*provider_event_id\\)/i
+    /create unique index campaign_views_provider_event_id_key\s+on public\.campaign_views\s*\(provider_name,\s*provider_event_id\)/i
   );
   assert.match(
     providerScopeMigration,
-    /where provider_name is not null\\s+and provider_event_id is not null/i
+    /where provider_name is not null\s+and provider_event_id is not null/i
   );
   assert.match(
     providerScopeMigration,
@@ -49,6 +49,6 @@ test('provider event idempotency is scoped by provider namespace', () => {
 test('provider-scoped index replacement retains one ledger entry per campaign view', () => {
   assert.match(
     providerScopeMigration,
-    /create unique index if not exists reward_ledger_view_id_key\\s+on public\\.reward_ledger\\s*\\(view_id\\)/i
+    /create unique index if not exists reward_ledger_view_id_key\s+on public\.reward_ledger\s*\(view_id\)/i
   );
 });
