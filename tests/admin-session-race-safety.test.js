@@ -86,3 +86,19 @@ test('administrator role changes invalidate stale admin requests and reload newl
   assert.match(handler, /signedInMember = user/);
   assert.match(handler, /if \(isAdPerksAdmin\(user\)\) \{/);
 });
+
+test('switching between administrator accounts clears the previous account cached records before reload', () => {
+  const visibilityStart = app.indexOf('function setAdminVisibility(user, clearCachedData = false)');
+  const visibilityEnd = app.indexOf('\nasync function loadSponsorApplications', visibilityStart);
+  const visibility = app.slice(visibilityStart, visibilityEnd);
+  assert.match(visibility, /if \(!allowed \|\| clearCachedData\)/);
+  for (const element of ['sponsorApplicationsList', 'campaignViewsList', 'campaignAdminList', 'fundingList']) {
+    assert.match(visibility, new RegExp(element + '\\?\\.replaceChildren\\(\\)'));
+  }
+  assert.match(visibility, /adminCampaignRows = \\[\\]/);
+  assert.match(visibility, /adminSponsorProfiles = \\[\\]/);
+  const signInStart = app.indexOf('function setSignedIn(user)');
+  const signInEnd = app.indexOf('\nfunction setAuthMode', signInStart);
+  const signIn = app.slice(signInStart, signInEnd);
+  assert.match(signIn, /setAdminVisibility\\(user, accountChanged \\|\\| adminAccessChanged\\)/);
+});
