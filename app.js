@@ -1233,6 +1233,9 @@ refreshFundingButton?.addEventListener('click', async () => {
 
 const campaignAdminForm = document.querySelector('#campaign-admin-form');
 const campaignAdminList = document.querySelector('#admin-campaign-list');
+const campaignSponsorSelect = document.querySelector('#campaign-sponsor');
+let adminSponsorProfiles = [];
+let adminCampaignRows = [];
 const campaignFormStatus = document.querySelector('#campaign-form-status');
 const campaignSaveButton = document.querySelector('#campaign-save');
 const campaignCancelEdit = document.querySelector('#campaign-cancel-edit');
@@ -1270,12 +1273,10 @@ function resetCampaignForm() {
   const budget = document.querySelector('#campaign-budget');
   const memberPool = document.querySelector('#campaign-member-pool');
   const platformPool = document.querySelector('#campaign-platform-pool');
-  const status = document.querySelector('#campaign-status');
   if (budget) budget.value = '0';
   const rewardRate = document.querySelector('#campaign-reward-per-view');
   if (rewardRate) rewardRate.value = '0.00';
   syncCampaignAllocation();
-  if (status) status.value = 'draft';
   if (campaignSaveButton) campaignSaveButton.textContent = 'Save campaign';
   if (campaignCancelEdit) campaignCancelEdit.hidden = true;
   setCampaignFormStatus('Campaign management is available to administrators only.');
@@ -1288,7 +1289,7 @@ function editCampaign(campaign) {
   document.querySelector('#campaign-budget').value = campaign.sponsor_budget ?? 0;
   document.querySelector('#campaign-reward-per-view').value = campaign.reward_per_view ?? 0;
   syncCampaignAllocation();
-  document.querySelector('#campaign-status').value = campaign.status || 'draft';
+  if (campaignSponsorSelect) campaignSponsorSelect.value = campaign.sponsor_id || '';
   document.querySelector('#campaign-starts').value = campaign.starts_at ? new Date(campaign.starts_at).toISOString().slice(0,16) : '';
   document.querySelector('#campaign-ends').value = campaign.ends_at ? new Date(campaign.ends_at).toISOString().slice(0,16) : '';
   if (campaignSaveButton) campaignSaveButton.textContent = 'Update campaign';
@@ -1301,18 +1302,41 @@ async function loadAdminCampaigns() {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !isAdPerksAdmin(authData?.user)) {
     if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Administrator access required.');
+    if (campaignSponsorSelect) campaignSponsorSelect.replaceChildren(new Option('Administrator access required', ''));
     return;
   }
   if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Loading campaigns…');
-  const { data, error } = await supabase.from('campaigns')
-    .select('id,title,description,status,sponsor_budget,reward_per_view,member_pool,platform_pool,currency,starts_at,ends_at,created_at')
-    .order('created_at', { ascending: false }).limit(100);
-  if (error) {
-    console.error('Admin campaign load failed:', error);
-    if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Could not load campaigns: ' + error.message);
+  if (campaignSponsorSelect) campaignSponsorSelect.replaceChildren(new Option('Loading sponsor profiles…', ''));
+  const [campaignResult, sponsorResult] = await Promise.all([
+    supabase.from('campaigns')
+      .select('id,sponsor_id,title,description,status,sponsor_budget,reward_per_view,member_pool,platform_pool,currency,starts_at,ends_at,created_at')
+      .order('created_at', { ascending: false }).limit(100),
+    supabase.from('sponsors').select('id,business_name').order('business_name', { ascending: true }).limit(200)
+  ]);
+  if (campaignResult.error) {
+    console.error('Admin campaign load failed:', campaignResult.error);
+    if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Could not load campaigns: ' + campaignResult.error.message);
     return;
   }
-  const campaignIds = (data || []).map(campaign => campaign.id);
+  if (sponsorResult.error) {
+    console.error('Admin sponsor lookup failed:', sponsorResult.error);
+    if (campaignSponsorSelect) campaignSponsorSelect.replaceChildren(new Option('Sponsor list unavailable', ''));
+    setCampaignFormStatus('Could not load sponsor profiles: ' + sponsorResult.error.message, true);
+    return;
+  }
+  adminCampaignRows = campaignResult.data || [];
+  adminSponsorProfiles = sponsorResult.data || [];
+  const previousSponsor = campaignSponsorSelect?.value || '';
+  if (campaignSponsorSelect) {
+    campaignSponsorSelect.replaceChildren(new Option(
+      adminSponsorProfiles.length ? 'Choose a sponsor profile' : 'No sponsor profiles available', ''
+    ));
+    adminSponsorProfiles.forEach(sponsor => {
+      campaignSponsorSelect.add(new Option(sponsor.business_name || 'Unnamed sponsor', sponsor.id));
+    });
+    if (adminSponsorProfiles.some(sponsor => sponsor.id === previousSponsor)) campaignSponsorSelect.value = previousSponsor;
+  }
+  const campaignIds = adminCampaignRows.map(campaign => campaign.id);
   const fundingResult = campaignIds.length
     ? await supabase.from('sponsor_funding').select('campaign_id,amount,status').in('campaign_id', campaignIds)
     : { data: [], error: null };
@@ -1323,12 +1347,20 @@ async function loadAdminCampaigns() {
         (confirmedFundingByCampaign.get(record.campaign_id) || 0) + Number(record.amount || 0));
     });
   }
-  if (!data?.length) {
-    if (campaignAdminList) addEmptyMessage(campaignAdminList, 'No campaigns yet. Use the form above to create the first draft.');
+  if (!adminCampaignRows.length) {
+    if (campaignAdminList) addEmptyMessage(campaignAdminList, 'No campaigns yet. Create a draft and link it to the correct sponsor profile.');
     return;
   }
+  const sponsorNames = new Map(adminSponsorProfiles.map(sponsor => [sponsor.id, sponsor.business_name]));
+  const transitions = {
+    draft: ['active', 'cancelled'],
+    active: ['paused', 'completed'],
+    paused: ['active', 'completed', 'cancelled'],
+    completed: [],
+    cancelled: []
+  };
   const fragment = document.createDocumentFragment();
-  data.forEach((campaign) => {
+  adminCampaignRows.forEach(campaign => {
     const card = document.createElement('article');
     card.className = 'sponsor-application-card';
     const heading = document.createElement('div');
@@ -1339,6 +1371,9 @@ async function loadAdminCampaigns() {
     status.className = 'application-status';
     status.textContent = campaign.status;
     heading.append(title, status);
+    const sponsor = document.createElement('p');
+    sponsor.className = 'application-meta';
+    sponsor.textContent = 'Sponsor: ' + (sponsorNames.get(campaign.sponsor_id) || 'Sponsor profile unavailable');
     const description = document.createElement('p');
     description.textContent = campaign.description || 'No description provided.';
     const budget = document.createElement('p');
@@ -1351,19 +1386,73 @@ async function loadAdminCampaigns() {
       ' · AdPerks pool: ' + formatPeso(campaign.platform_pool);
     const dates = document.createElement('p');
     dates.className = 'application-meta';
-    dates.textContent = 'Start: ' + (campaign.starts_at ? new Date(campaign.starts_at).toLocaleString('en-PH') : 'Not set') + ' · End: ' + (campaign.ends_at ? new Date(campaign.ends_at).toLocaleString('en-PH') : 'Not set');
+    dates.textContent = 'Start: ' + (campaign.starts_at ? new Date(campaign.starts_at).toLocaleString('en-PH') : 'Not set') +
+      ' · End: ' + (campaign.ends_at ? new Date(campaign.ends_at).toLocaleString('en-PH') : 'Not set');
     const actions = document.createElement('div');
     actions.className = 'application-actions';
-    const edit = document.createElement('button');
-    edit.type = 'button';
-    edit.className = 'admin-action';
-    edit.textContent = 'Edit campaign';
-    edit.addEventListener('click', () => editCampaign(campaign));
-    actions.append(edit);
-    card.append(heading, description, budget, dates, actions);
+    if (campaign.status === 'draft') {
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'admin-action';
+      edit.textContent = 'Edit draft';
+      edit.addEventListener('click', () => editCampaign(campaign));
+      actions.append(edit);
+    }
+    (transitions[campaign.status] || []).forEach(nextStatus => {
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'admin-action';
+      action.textContent = nextStatus === 'active' ? 'Activate' :
+        nextStatus === 'paused' ? 'Pause' :
+        nextStatus === 'completed' ? 'Mark completed' : 'Cancel';
+      action.addEventListener('click', () => void updateCampaignStatus(campaign, nextStatus, action));
+      actions.append(action);
+    });
+    card.append(heading, sponsor, description, budget, dates, actions);
     fragment.append(card);
   });
   campaignAdminList?.replaceChildren(fragment);
+}
+
+async function updateCampaignStatus(campaign, nextStatus, button) {
+  const allowed = {
+    draft: ['active', 'cancelled'],
+    active: ['paused', 'completed'],
+    paused: ['active', 'completed', 'cancelled'],
+    completed: [],
+    cancelled: []
+  };
+  if (!campaign || !allowed[campaign.status]?.includes(nextStatus)) {
+    setCampaignFormStatus('That campaign status transition is not allowed.', true);
+    return;
+  }
+  const prompts = {
+    active: 'Activate this campaign? The database will independently verify confirmed funding, sponsor linkage, dates, and campaign terms.',
+    paused: 'Pause this active campaign?',
+    completed: 'Mark this campaign completed? This is a terminal status.',
+    cancelled: 'Cancel this campaign? This is a terminal status.'
+  };
+  if (!window.confirm(prompts[nextStatus])) return;
+  button.disabled = true;
+  try {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !isAdPerksAdmin(authData?.user)) throw new Error('Access denied. Admin role required.');
+    const { data, error } = await supabase.from('campaigns')
+      .update({ status: nextStatus })
+      .eq('id', campaign.id)
+      .eq('status', campaign.status)
+      .select('id')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('Campaign status changed elsewhere. Refresh the list and review its current state.');
+    setCampaignFormStatus('Campaign status updated to ' + nextStatus + '.');
+    await loadAdminCampaigns();
+    if (signedInMember) void loadMemberDashboard(signedInMember);
+  } catch (error) {
+    console.error('Campaign status update failed:', error);
+    setCampaignFormStatus(error.message || 'Could not update campaign status.', true);
+    button.disabled = false;
+  }
 }
 
 campaignAdminForm?.addEventListener('submit', async (event) => {
@@ -1379,7 +1468,7 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
   const memberPool = number('#campaign-member-pool');
   const platformPool = number('#campaign-platform-pool');
   const rewardPerView = number('#campaign-reward-per-view');
-  const campaignStatusValue = document.querySelector('#campaign-status').value;
+  const campaignStatusValue = 'draft';
   const expectedMemberPool = Math.round((sponsorBudget * 40) + Number.EPSILON) / 100;
   const expectedPlatformPool = Math.round((sponsorBudget - expectedMemberPool) * 100) / 100;
   if (![sponsorBudget, memberPool, platformPool, rewardPerView].every(Number.isFinite) ||
@@ -1404,18 +1493,19 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
     setCampaignFormStatus('End date must be later than start date.', true);
     return;
   }
-  const { data: sponsorRows, error: sponsorLookupError } = await supabase
-    .from('sponsors')
-    .select('id')
-    .eq('owner_id', authData.user.id)
-    .order('created_at', { ascending: false })
-    .limit(1);
-  if (sponsorLookupError || !sponsorRows?.length) {
-    setCampaignFormStatus('No sponsor profile is linked to this account. Approve a sponsor application and create its sponsor profile first.', true);
+  const selectedSponsorId = campaignSponsorSelect?.value || '';
+  if (!selectedSponsorId || !adminSponsorProfiles.some(sponsor => sponsor.id === selectedSponsorId)) {
+    setCampaignFormStatus('Choose a valid sponsor profile before saving the campaign draft.', true);
+    return;
+  }
+  const campaignId = document.querySelector('#campaign-id').value;
+  const existingCampaign = campaignId ? adminCampaignRows.find(row => row.id === campaignId) : null;
+  if (campaignId && (!existingCampaign || existingCampaign.status !== 'draft')) {
+    setCampaignFormStatus('Only existing draft campaigns can be edited. Use the lifecycle controls for active or paused campaigns.', true);
     return;
   }
   const payload = {
-    sponsor_id: sponsorRows[0].id,
+    sponsor_id: selectedSponsorId,
     title,
     description: document.querySelector('#campaign-description').value.trim() || null,
     sponsor_budget: sponsorBudget,
@@ -1423,12 +1513,11 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
     reward_per_view: rewardPerView,
     member_pool: memberPool,
     platform_pool: platformPool,
-    status: document.querySelector('#campaign-status').value,
+    status: 'draft',
     starts_at: startsAt,
     ends_at: endsAt,
     currency: 'PHP'
   };
-  const campaignId = document.querySelector('#campaign-id').value;
   if (campaignSaveButton) {
     campaignSaveButton.disabled = true;
     campaignSaveButton.textContent = campaignId ? 'Updating…' : 'Saving…';
@@ -1436,12 +1525,13 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
   setCampaignFormStatus('Saving campaign…');
   try {
     const query = campaignId
-      ? supabase.from('campaigns').update(payload).eq('id', campaignId)
-      : supabase.from('campaigns').insert(payload);
-    const { error } = await query;
+      ? supabase.from('campaigns').update(payload).eq('id', campaignId).eq('status', 'draft').select('id').maybeSingle()
+      : supabase.from('campaigns').insert(payload).select('id').maybeSingle();
+    const { data: saved, error } = await query;
     if (error) throw error;
+    if (!saved) throw new Error('Campaign was not saved. It may no longer be an editable draft. Refresh and try again.');
     resetCampaignForm();
-    setCampaignFormStatus(campaignId ? 'Campaign updated successfully.' : 'Campaign created successfully.');
+    setCampaignFormStatus(campaignId ? 'Draft updated. Campaign remains a draft until separately activated.' : 'Draft created. Link funding and independently confirm it before activation.');
     await loadAdminCampaigns();
     if (signedInMember) void loadMemberDashboard(signedInMember);
   } catch (error) {
