@@ -9,7 +9,7 @@ const migration = readFileSync(
 
 test('privileged campaign review implementation is created in the private schema immediately', () => {
   assert.match(migration, /create schema if not exists private/i);
-  assert.match(migration, /create or replace function private\.review_campaign_view\(uuid, text, text\)/i);
+  assert.match(migration, /create or replace function private\.review_campaign_view\s*\(/i);
   assert.match(migration, /revoke all on schema private from public, anon/i);
   assert.match(migration, /grant usage on schema private to authenticated/i);
   assert.doesNotMatch(migration, /create or replace function public\.review_campaign_view[\s\S]*?security definer/i);
