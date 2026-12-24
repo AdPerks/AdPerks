@@ -16,7 +16,7 @@ test('member dashboard ignores stale responses after logout or account switching
 });
 
 test('sponsor workspace checks session freshness after each database request', () => {
-  assert.match(app, /async function loadSponsorWorkspace\(user, requestVersion\)/);
+  assert.match(app, /async function loadSponsorWorkspace\\(user, requestVersion(?: = dashboardRequestVersion)?\\)/);
   assert.match(app, /profileError[\s\S]*?requestVersion !== dashboardRequestVersion \|\| signedInMember\?\.id !== user\.id/);
   assert.match(app, /campaignError[\s\S]*?requestVersion !== dashboardRequestVersion \|\| signedInMember\?\.id !== user\.id/);
 });
