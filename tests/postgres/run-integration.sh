@@ -50,6 +50,14 @@ echo "::group::Apply disabled provider event ingestion migration"
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225010000_add_disabled_provider_event_ingestion.sql
 echo "::endgroup::"
 
+echo "::group::Apply audited provider configuration migration"
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225020000_audit_provider_configuration.sql
+echo "::endgroup::"
+
+echo "::group::Verify admin provider configuration and immutable audit history"
+psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-provider-configuration-audit.sql
+echo "::endgroup::"
+
 echo "::group::Verify provider event persistence, placement mapping, and idempotency"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-provider-event-ingestion.sql
 echo "::endgroup::"
