@@ -100,5 +100,5 @@ test('switching between administrator accounts clears the previous account cache
   const signInStart = app.indexOf('function setSignedIn(user)');
   const signInEnd = app.indexOf('\nfunction setAuthMode', signInStart);
   const signIn = app.slice(signInStart, signInEnd);
-  assert.match(signIn, /setAdminVisibility\\(user, accountChanged \\|\\| adminAccessChanged\\)/);
+  assert.match(signIn, /setAdminVisibility\(user, accountChanged \|\| adminAccessChanged\)/);
 });
