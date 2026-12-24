@@ -10,7 +10,7 @@ const migration = readFileSync(
 test('sponsor profile reads are limited to the owner or an authorized admin', () => {
   assert.match(migration, /alter table public\.sponsors enable row level security/);
   assert.match(migration, /drop policy %I on public\.sponsors/);
-  assert.match(migration, /revoke all on table public\.sponsors from anon, authenticated/);
+  assert.match(migration, /revoke all on table public\.sponsors from public, anon, authenticated/);
   assert.match(migration, /grant select on table public\.sponsors to authenticated/);
   assert.match(migration, /owner_id = \(select auth\.uid\(\)\)/);
   assert.match(migration, /auth\.jwt\(\).*?app_metadata.*?role.*?admin/s);
