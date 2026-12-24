@@ -97,6 +97,33 @@ test('bounds chunked bodies without relying on content-length and cancels overfl
   assert.equal(gatewayCalls, 0);
 });
 
+test('preserves payload-too-large response when stream cancellation rejects', async () => {
+  let gatewayCalls = 0;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array([1, 2, 3]));
+      controller.enqueue(new Uint8Array([4, 5, 6]));
+    },
+    cancel() {
+      return Promise.reject(new Error('upstream cancellation failed'));
+    }
+  });
+  const handler = createProviderWebhookHandler({
+    gateway: { handle: async () => { gatewayCalls++; return { status: 202, body: { ok: true, code: 'candidate_queued_for_review' } }; } },
+    maxBodyBytes: 5
+  });
+  const request = new Request('https://example.test/hook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body,
+    duplex: 'half'
+  });
+  const response = await handler(request);
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { ok: false, code: 'payload_too_large' });
+  assert.equal(gatewayCalls, 0);
+});
+
 test('rejects malformed content length and invalid handler limits', async () => {
   assert.throws(() => createProviderWebhookHandler({ gateway: { handle() {} }, maxBodyBytes: 0 }), /maxBodyBytes/);
   const handler = createProviderWebhookHandler({ gateway: { handle: async () => ({ status: 200, body: { ok: true, code: 'accepted' } }) } });
