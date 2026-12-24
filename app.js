@@ -1631,17 +1631,17 @@ supabase.auth.onAuthStateChange((event, session) => {
   }
 });
 
-// Handle browser-independent Supabase email confirmation links that carry
-// token_hash and type=email in the query string.
+// Handle Supabase email confirmation links that carry a token_hash.
+// Signup confirmation links use type=signup (not type=email).
 const callbackParams = new URLSearchParams(window.location.search);
 const confirmationToken = callbackParams.get('token_hash');
 const confirmationType = callbackParams.get('type');
-if (confirmationToken && confirmationType === 'email') {
+if (confirmationToken && confirmationType === 'signup') {
   showMessage('Verifying your email address…');
   try {
     const { data, error } = await supabase.auth.verifyOtp({
       token_hash: confirmationToken,
-      type: 'email'
+      type: 'signup'
     });
     if (error) throw error;
     window.history.replaceState({}, document.title, window.location.pathname);
