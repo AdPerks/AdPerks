@@ -19,3 +19,6 @@ test('sponsor claim results are bound to the account and request that started th
 test('sign-out invalidates any in-flight sponsor claim response', () => {
   assert.match(app, /dashboardRequestVersion \+= 1;\s*signedInMember = null;/);
 });
+test('account changes release a sponsor claim button held by a stale request', () => {
+  assert.match(app, /if \(sponsorClaimButton && \(!signedIn \|\| signedInMember\?\.id !== user\?\.id\)\)\s*\{\s*sponsorClaimButton\.disabled = false;/);
+});
