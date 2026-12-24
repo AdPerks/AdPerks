@@ -347,10 +347,11 @@ sponsorCampaignForm?.addEventListener('submit', async event => {
   const expectedPlatform = Math.round((budget - expectedMember) * 100) / 100;
   const title = document.querySelector('#sponsor-campaign-title')?.value.trim() || '';
   const description = document.querySelector('#sponsor-campaign-description')?.value.trim() || '';
-  if (!title || description.length < 20 || !Number.isFinite(budget) || budget < 0 ||
+  if (!title || description.length < 20 || !Number.isFinite(budget) ||
+      budget < 0 || budget > 100000000 ||
       !Number.isFinite(rewardRate) || rewardRate < 0 ||
       rewardRate > expectedMember) {
-    setSponsorCampaignStatus('Enter a title, a description of at least 20 characters, a non-negative proposed budget, and a reward rate within the 40% member allocation.', true);
+    setSponsorCampaignStatus('Enter a title, a description of at least 20 characters, a proposed budget from PHP 0 to PHP 100,000,000, and a reward rate within the 40% member allocation.', true);
     return;
   }
   const startsText = document.querySelector('#sponsor-campaign-starts')?.value || '';
