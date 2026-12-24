@@ -188,7 +188,7 @@ begin
   update public.campaigns set member_pool = 100.00
     where id = '20000000-0000-4000-8000-000000000003';
 end
-$;
+$$;
 
 -- Campaign lifecycle transitions are enforced by the real PostgreSQL trigger.
 do $$
