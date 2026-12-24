@@ -58,12 +58,12 @@ test('rejects an oversized declared content length before reading the body', asy
     gateway: { handle: async () => { throw new Error('gateway must not run'); } },
     maxBodyBytes: 4
   });
-  const request = new Request('https://example.test/hook', {
+  const request = {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'content-length': '5' },
+    headers: new Headers({ 'content-type': 'application/json', 'content-length': '5' }),
     body,
-    duplex: 'half'
-  });
+    arrayBuffer: async () => new ArrayBuffer(0)
+  };
   const response = await handler(request);
   assert.equal(response.status, 413);
   assert.equal((await response.json()).code, 'payload_too_large');
