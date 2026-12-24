@@ -64,7 +64,10 @@ create table public.campaigns (
   member_pool numeric(14,2) not null,
   reward_per_view numeric(14,2) not null default 1,
   currency char(3) not null default 'PHP',
-  status text not null default 'active'
+  status text not null default 'active',
+  sponsor_budget numeric(14,2) not null default 0,
+  starts_at timestamptz,
+  ends_at timestamptz
 );
 
 create table public.campaign_views (
