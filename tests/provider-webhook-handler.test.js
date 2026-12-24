@@ -124,7 +124,8 @@ test('fails closed when the gateway throws and rejects invalid construction', as
 
 test('normalizes malformed gateway output and prevents internal detail leakage', async t => {
   const cases = [
-    { status: 999, body: { ok: true, code: 'accepted' } },
+    { status: 999, body: { ok: true, code: 'candidate_queued_for_review' } },
+    { status: 204, body: { ok: true, code: 'candidate_queued_for_review' } },
     { status: 200, body: { ok: true, code: 'database_password_secret' } },
     { status: 200, body: { ok: 'yes', code: 'candidate_queued_for_review' } },
     null
@@ -143,13 +144,13 @@ test('normalizes malformed gateway output and prevents internal detail leakage',
 
 test('does not report success for an unsuccessful gateway status', async () => {
   const handler = createProviderWebhookHandler({
-    gateway: { handle: async () => ({ status: 503, body: { ok: true, code: 'temporarily_unavailable' } }) }
+    gateway: { handle: async () => ({ status: 503, body: { ok: true, code: 'persistence_failed' } }) }
   });
   const response = await handler(new Request('https://example.test/hook', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
   }));
   assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { ok: false, code: 'temporarily_unavailable' });
+  assert.deepEqual(await response.json(), { ok: false, code: 'persistence_failed' });
 });
 
 
