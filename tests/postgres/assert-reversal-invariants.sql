@@ -33,7 +33,7 @@ insert into public.reward_ledger (
 );
 
 -- Reusing the same key with a different amount must fail closed.
-do $
+do $conflict$
 declare
   v_failed boolean := false;
 begin
@@ -54,7 +54,7 @@ begin
     raise exception 'Reusing a reversal idempotency key with a different amount was not rejected';
   end if;
 end
-$;
+$conflict$;
 
 -- A second, distinct partial reversal is valid.
 insert into public.reward_ledger (
