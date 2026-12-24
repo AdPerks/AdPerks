@@ -19,6 +19,13 @@ test('sponsor claim results are bound to the account and request that started th
 test('sign-out invalidates any in-flight sponsor claim response', () => {
   assert.match(app, /dashboardRequestVersion \+= 1;\s*signedInMember = null;/);
 });
-test('account changes release a sponsor claim button held by a stale request', () => {
-  assert.match(app, /if \(sponsorClaimButton && \(!signedIn \|\| signedInMember\?\.id !== user\?\.id\)\)\s*\{\s*sponsorClaimButton\.disabled = false;/);
+test('account changes release controls held by stale member and admin requests', () => {
+  assert.match(app, /const accountChanged = !signedIn \|\| signedInMember\?\.id !== user\?\.id/);
+  const start = app.indexOf('function setSignedIn(user)');
+  const end = app.indexOf('\nfunction setAuthMode', start);
+  const handler = app.slice(start, end);
+  for (const control of ['sponsorClaimButton', 'sponsorCampaignSave', 'memberProfileSave', 'campaignSaveButton']) {
+    assert.match(handler, new RegExp('if \\(' + control + '\\)'));
+    assert.match(handler, new RegExp(control + '\\.disabled = false'));
+  }
 });
