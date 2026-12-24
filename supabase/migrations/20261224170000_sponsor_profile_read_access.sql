@@ -17,7 +17,7 @@ begin
 end;
 $$;
 
-revoke all on table public.sponsors from anon, authenticated;
+revoke all on table public.sponsors from public, anon, authenticated;
 grant select on table public.sponsors to authenticated;
 
 create policy "Owners and admins can read sponsor profiles"
@@ -26,7 +26,7 @@ for select
 to authenticated
 using (
   owner_id = (select auth.uid())
-  or (select auth.jwt()) -> 'app_metadata' ->> 'role' = 'admin'
+  or ((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin'
 );
 
 comment on table public.sponsors is
