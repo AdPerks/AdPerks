@@ -90,3 +90,10 @@ test('preview mode database guard blocks campaign activation and verified reward
   assert.match(migration, /raise exception 'Campaign activation is disabled in preview mode'/);
   assert.match(migration, /raise exception 'Campaign view verification and reward credits are disabled in preview mode'/);
 });
+
+
+test('campaign reward reservations include pending, available, and paid credits but release reversed credits', () => {
+  assert.match(migration, /select coalesce\(sum\(amount\), 0\)[\s\S]*?from public\.reward_ledger[\s\S]*?entry_type = 'credit'[\s\S]*?status <> 'reversed'/);
+  assert.match(migration, /perform 1[\s\S]*?from public\.campaigns[\s\S]*?where id = v_view\.campaign_id[\s\S]*?for update/);
+  assert.match(migration, /v_reserved \+ v_reward_per_view > v_member_pool/);
+});
