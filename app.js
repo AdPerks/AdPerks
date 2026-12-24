@@ -1593,9 +1593,10 @@ authForm?.addEventListener('submit', async (event) => {
         setSignedIn(data.user);
         authForm.reset();
       } else {
-        showMessage('Account created. Check your email for the confirmation link. If it did not arrive, you can request another below.');
+        showMessage('Account created. Check your email for the confirmation link. Keep this email address here so you can request a fresh link if needed.');
         if (resendButton) resendButton.hidden = false;
         authForm.reset();
+        if (emailInput) emailInput.value = email;
       }
     }
   } catch (error) {
@@ -1672,7 +1673,7 @@ resendButton?.addEventListener('click', async () => {
     if (error) throw error;
     showMessage('If this account is still awaiting confirmation, a new confirmation email has been requested. Check Inbox and Spam.');
   } catch (error) {
-    showMessage(error.message || 'Could not request another confirmation email. Please wait and try again.', true);
+    showMessage(error.message || 'Could not request another confirmation email. Check the address and wait before retrying.', true);
   } finally {
     resendButton.disabled = false;
   }
@@ -1720,7 +1721,13 @@ if (confirmationToken && confirmationType === 'signup') {
     setSignedIn(data.user ?? null);
     showMessage('Email confirmed successfully. You can now use your AdPerks account.');
   } catch (error) {
-    showMessage(error.message || 'Email confirmation could not be completed. Request a fresh confirmation email.', true);
+    if (resendButton) resendButton.hidden = false;
+    const detail = String(error.message || '').toLowerCase();
+    if (detail.includes('expired') || detail.includes('one-time token not found') || detail.includes('invalid')) {
+      showMessage('This confirmation link may have expired or already been opened. Email links can sometimes be checked automatically before you click them. Enter your signup email and request a fresh confirmation link below.', true);
+    } else {
+      showMessage(error.message || 'Email confirmation could not be completed. Enter your signup email and request a fresh confirmation link.', true);
+    }
   }
 }
 
