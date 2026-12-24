@@ -9,8 +9,7 @@ security definer
 set search_path = ''
 as $function$
 declare
-  total_budget numeric(14,2);
-  member_amount numeric(14,2);
+  campaign_currency char(3);
 begin
   if (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin' then
     raise exception 'Only an authorized AdPerks administrator can confirm sponsor funding';
@@ -27,12 +26,16 @@ begin
   if old.status = 'confirmed' then
     if new.status is distinct from old.status
       or new.amount is distinct from old.amount
+      or new.currency is distinct from old.currency
       or new.campaign_id is distinct from old.campaign_id
+      or new.sponsor_application_id is distinct from old.sponsor_application_id
       or new.payment_reference is distinct from old.payment_reference
       or new.payment_provider is distinct from old.payment_provider
       or new.verification_method is distinct from old.verification_method
       or new.verification_note is distinct from old.verification_note
-      or new.verified_at is distinct from old.verified_at then
+      or new.verified_at is distinct from old.verified_at
+      or new.received_at is distinct from old.received_at
+      or new.confirmed_by is distinct from old.confirmed_by then
       raise exception 'Confirmed funding records are immutable';
     end if;
     return new;
@@ -55,32 +58,76 @@ begin
       raise exception 'Valid independent verification details are required';
     end if;
 
-    new.verified_at := coalesce(new.verified_at, now());
-    new.received_at := coalesce(new.received_at, new.verified_at);
-    new.confirmed_by := auth.uid();
-
-    update public.campaigns
-      set sponsor_budget = coalesce(sponsor_budget, 0) + new.amount
-      where id = new.campaign_id
-      returning sponsor_budget into total_budget;
+    select c.currency
+      into campaign_currency
+      from public.campaigns as c
+      where c.id = new.campaign_id;
 
     if not found then
       raise exception 'Campaign not found';
     end if;
 
-    member_amount := round(total_budget * 0.40, 2);
+    if new.currency is distinct from campaign_currency then
+      raise exception 'Sponsor funding currency must match the campaign currency';
+    end if;
 
-    update public.campaigns
-      set member_pool = member_amount,
-          reward_pool = member_amount,
-          platform_pool = total_budget - member_amount
-      where id = new.campaign_id;
+    new.verified_at := coalesce(new.verified_at, now());
+    new.received_at := coalesce(new.received_at, new.verified_at);
+    new.confirmed_by := auth.uid();
   end if;
 
   new.updated_at := now();
   return new;
 end;
 $function$;
+
+-- Synchronize campaign totals only after the funding row is confirmed and visible
+-- to the transaction. This keeps active-campaign funding checks race-safe.
+create or replace function public.sync_confirmed_sponsor_funding_to_campaign()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  confirmed_total numeric(14,2);
+begin
+  if (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin' then
+    raise exception 'Only an authorized AdPerks administrator can confirm sponsor funding';
+  end if;
+
+  select coalesce(sum(sf.amount), 0)
+    into confirmed_total
+    from public.sponsor_funding as sf
+    where sf.campaign_id = new.campaign_id
+      and sf.status = 'confirmed';
+
+  update public.campaigns
+    set sponsor_budget = confirmed_total,
+        member_pool = round(confirmed_total * 0.40, 2),
+        reward_pool = round(confirmed_total * 0.40, 2),
+        platform_pool = confirmed_total - round(confirmed_total * 0.40, 2)
+    where id = new.campaign_id;
+
+  if not found then
+    raise exception 'Campaign not found while synchronizing confirmed sponsor funding';
+  end if;
+
+  return null;
+end;
+$function$;
+
+drop trigger if exists sponsor_funding_apply_confirmed on public.sponsor_funding;
+create trigger sponsor_funding_apply_confirmed
+before insert or update on public.sponsor_funding
+for each row execute function public.apply_confirmed_sponsor_funding();
+
+drop trigger if exists sponsor_funding_sync_confirmed on public.sponsor_funding;
+create trigger sponsor_funding_sync_confirmed
+after update of status on public.sponsor_funding
+for each row
+when (old.status = 'pending' and new.status = 'confirmed')
+execute function public.sync_confirmed_sponsor_funding_to_campaign();
 
 create or replace function public.guard_campaign_activation()
 returns trigger
@@ -91,7 +138,7 @@ as $function$
 declare
   confirmed_total numeric(14,2);
 begin
-  if new.status = 'active' and (tg_op = 'INSERT' or old.status is distinct from 'active') then
+  -- Revalidate every write to an active campaign, not only its first activation.\n  if new.status = 'active' then
     if new.sponsor_id is null then
       raise exception 'A linked sponsor profile is required before campaign activation';
     end if;
