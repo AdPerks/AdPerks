@@ -59,6 +59,7 @@ test('confirmed funding is immutable and synchronizes campaign totals after conf
   assert.match(migration, /after update of status on public\.sponsor_funding/);
   assert.match(migration, /when \(old\.status = 'pending' and new\.status = 'confirmed'\)/);
   assert.match(migration, /sponsor_budget = confirmed_total/);
+  assert.match(migration, /perform 1[\\s\\S]*?from public\\.campaigns[\\s\\S]*?for update[\\s\\S]*?select coalesce\\(sum\\(sf\\.amount\\)/);
   assert.match(migration, /reward_pool = round\(confirmed_total \* 0\.40, 2\)/);
 });
 
