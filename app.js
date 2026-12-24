@@ -1572,13 +1572,12 @@ refreshCampaignsButton?.addEventListener('click', () => void loadAdminCampaigns(
 
 function setSignedIn(user) {
   if (!authForm || !accountView) return;
-  adminRequestVersion += 1;
   const signedIn = Boolean(user);
-  // Release a claim button held by a request from the previous account.
-  // The old request's finally block is intentionally prevented from changing
-  // controls after the active account/request version has changed.
   const accountChanged = !signedIn || signedInMember?.id !== user?.id;
   if (accountChanged) {
+    adminRequestVersion += 1;
+    // Release controls held by requests from the previous account.
+    // Their stale finally blocks must not mutate the new account's UI.
     if (sponsorClaimButton) sponsorClaimButton.disabled = false;
     if (sponsorCampaignSave) {
       sponsorCampaignSave.disabled = false;
@@ -1600,6 +1599,10 @@ function setSignedIn(user) {
   if (signedIn) {
     accountEmail.textContent = user.email || 'Signed-in account';
     if (memberName) memberName.textContent = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Member';
+    if (memberDisplayNameInput) memberDisplayNameInput.value = user.user_metadata?.display_name || user.email?.split('@')[0] || '';
+    // TOKEN_REFRESHED and other same-account auth events must not invalidate
+    // active form requests or leave their submit buttons disabled.
+    if (!accountChanged) return;
     showMessage('Login successful. Your AdPerks account is connected.');
     void loadMemberDashboard(user);
     if (isAdPerksAdmin(user)) {
