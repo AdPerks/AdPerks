@@ -574,7 +574,9 @@ async function loadSponsorApplications() {
     .in('application_id', data.map((application) => application.id))
     .order('occurred_at', { ascending: false });
   const activityByApplication = new Map();
-  if (!activityError) {
+  if (activityError) {
+    console.error('Sponsor activity history query failed:', activityError);
+  } else {
     (activityRows || []).forEach((entry) => {
       if (!activityByApplication.has(entry.application_id)) activityByApplication.set(entry.application_id, []);
       activityByApplication.get(entry.application_id).push(entry);
@@ -636,7 +638,8 @@ async function loadSponsorApplications() {
     const events = activityByApplication.get(application.id) || [];
     if (activityError) {
       const unavailable = document.createElement('p');
-      unavailable.textContent = 'Activity history is unavailable. Run the sponsor activity history SQL migration.';
+      const detail = activityError.message || activityError.details || activityError.hint || 'Unknown database error';
+      unavailable.textContent = 'Activity history unavailable: ' + detail + '. Check that the sponsor activity history migration is installed and that the admin role has SELECT access.';
       history.append(unavailable);
     } else if (!events.length) {
       const empty = document.createElement('p');
