@@ -82,7 +82,8 @@ create table public.campaign_views (
   verified_at timestamptz,
   reviewed_by uuid,
   reviewed_at timestamptz,
-  review_note text
+  review_note text,
+  created_at timestamptz not null default now()
 );
 
 create table public.reward_ledger (
