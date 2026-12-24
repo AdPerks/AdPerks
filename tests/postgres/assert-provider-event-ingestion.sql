@@ -135,7 +135,92 @@ begin
     raise exception 'Disabled placement was not rejected: %', v_outcome;
   end if;
 
-  -- No event-ingestion path may create a reward-ledger row.
+  
+-- Campaign lifecycle changes are re-evaluated for every incoming event.
+do $campaign_lifecycle$
+declare
+  v_outcome text;
+begin
+  update public.campaigns set status = 'paused'
+    where id = '20000000-0000-4000-8000-000000000101';
+  select outcome into v_outcome from public.persist_provider_event_candidate(
+    'fixture-provider-a', 'provider-paused-campaign', 'placement-member-a',
+    'impression', now(), 'provider-paused-campaign'
+  );
+  if v_outcome <> 'event_not_eligible' then
+    raise exception 'Paused campaign accepted a provider event: %', v_outcome;
+  end if;
+
+  update public.campaigns set status = 'draft'
+    where id = '20000000-0000-4000-8000-000000000101';
+  select outcome into v_outcome from public.persist_provider_event_candidate(
+    'fixture-provider-a', 'provider-draft-campaign', 'placement-member-a',
+    'impression', now(), 'provider-draft-campaign'
+  );
+  if v_outcome <> 'event_not_eligible' then
+    raise exception 'Draft campaign accepted a provider event: %', v_outcome;
+  end if;
+
+  update public.campaigns set status = 'active', sponsor_budget = 0
+    where id = '20000000-0000-4000-8000-000000000101';
+  select outcome into v_outcome from public.persist_provider_event_candidate(
+    'fixture-provider-a', 'provider-depleted-budget', 'placement-member-a',
+    'impression', now(), 'provider-depleted-budget'
+  );
+  if v_outcome <> 'event_not_eligible' then
+    raise exception 'Unfunded campaign accepted a provider event: %', v_outcome;
+  end if;
+
+  update public.campaigns set sponsor_budget = 250, member_pool = 0
+    where id = '20000000-0000-4000-8000-000000000101';
+  select outcome into v_outcome from public.persist_provider_event_candidate(
+    'fixture-provider-a', 'provider-empty-member-pool', 'placement-member-a',
+    'impression', now(), 'provider-empty-member-pool'
+  );
+  if v_outcome <> 'event_not_eligible' then
+    raise exception 'Campaign with empty member pool accepted a provider event: %', v_outcome;
+  end if;
+
+  update public.campaigns set member_pool = 100, reward_per_view = 0
+    where id = '20000000-0000-4000-8000-000000000101';
+  select outcome into v_outcome from public.persist_provider_event_candidate(
+    'fixture-provider-a', 'provider-zero-reward', 'placement-member-a',
+    'impression', now(), 'provider-zero-reward'
+  );
+  if v_outcome <> 'event_not_eligible' then
+    raise exception 'Campaign with zero reward rate accepted a provider event: %', v_outcome;
+  end if;
+
+  update public.campaigns set reward_per_view = 1, starts_at = now() + interval '1 day'
+    where id = '20000000-0000-4000-8000-000000000101';
+  select outcome into v_outcome from public.persist_provider_event_candidate(
+    'fixture-provider-a', 'provider-before-start', 'placement-member-a',
+    'impression', now(), 'provider-before-start'
+  );
+  if v_outcome <> 'event_not_eligible' then
+    raise exception 'Not-yet-started campaign accepted a provider event: %', v_outcome;
+  end if;
+
+  update public.campaigns set starts_at = now() - interval '1 day', ends_at = now() - interval '1 second'
+    where id = '20000000-0000-4000-8000-000000000101';
+  select outcome into v_outcome from public.persist_provider_event_candidate(
+    'fixture-provider-a', 'provider-after-end', 'placement-member-a',
+    'impression', now(), 'provider-after-end'
+  );
+  if v_outcome <> 'event_not_eligible' then
+    raise exception 'Expired campaign accepted a provider event: %', v_outcome;
+  end if;
+
+  -- Restore the disposable fixture for the independent concurrency test.
+  update public.campaigns
+    set status = 'active', sponsor_budget = 250, member_pool = 100,
+        reward_per_view = 1, starts_at = now() - interval '1 day',
+        ends_at = now() + interval '1 day'
+    where id = '20000000-0000-4000-8000-000000000101';
+end
+$campaign_lifecycle$;
+
+-- No event-ingestion path may create a reward-ledger row.
   if exists (
     select 1 from public.reward_ledger
     where view_id in (
