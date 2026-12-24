@@ -24,3 +24,25 @@ test('sponsor workspace checks session freshness after each database request', (
 test('manual sponsor workspace refreshes reuse the current session version', () => {
   assert.match(app, /async function loadSponsorWorkspace\(user, requestVersion = dashboardRequestVersion\)/);
 });
+
+
+test('campaign joining ignores responses after the signed-in account changes', () => {
+  const handler = app.slice(
+    app.indexOf("campaignList?.addEventListener('click'"),
+    app.indexOf("memberProfileForm?.addEventListener('submit'")
+  );
+  assert.match(handler, /const requestUser = signedInMember/);
+  assert.match(handler, /const requestVersion = dashboardRequestVersion/);
+  assert.match(handler, /requestVersion !== dashboardRequestVersion \|\| signedInMember\?\.id !== requestUser\.id/);
+});
+
+test('member profile saves ignore stale account responses and cleanup', () => {
+  const handler = app.slice(
+    app.indexOf("memberProfileForm?.addEventListener('submit'"),
+    app.indexOf("const adminNavLink")
+  );
+  assert.match(handler, /const requestUser = signedInMember/);
+  assert.match(handler, /const requestVersion = dashboardRequestVersion/);
+  assert.match(handler, /requestVersion !== dashboardRequestVersion \|\| signedInMember\?\.id !== requestUser\.id/);
+  assert.match(handler, /requestVersion === dashboardRequestVersion && signedInMember\?\.id === requestUser\.id/);
+});
