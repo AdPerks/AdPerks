@@ -57,7 +57,7 @@ begin
   select count(*) into v_count
     from public.campaign_views
     where provider_name = 'fixture-provider-a'
-      and provider_event_id = '$event_id';
+      and provider_event_id = 'provider-concurrent-event-001';
   if v_count <> 1 then
     raise exception 'Concurrent provider delivery created % campaign views; expected exactly one', v_count;
   end if;
@@ -66,7 +66,7 @@ begin
     where view_id in (
       select id from public.campaign_views
       where provider_name = 'fixture-provider-a'
-        and provider_event_id = '$event_id'
+        and provider_event_id = 'provider-concurrent-event-001'
     )
   ) then
     raise exception 'Concurrent provider ingestion created a reward-ledger row';
