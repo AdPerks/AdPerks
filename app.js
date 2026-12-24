@@ -1624,6 +1624,8 @@ function setSignedIn(user) {
     }
   } else {
     dashboardRequestVersion += 1;
+    if (recoveryForm) recoveryForm.hidden = true;
+    if (recoveryPasswordInput) recoveryPasswordInput.value = '';
     signedInMember = null;
     accountEmail.textContent = '';
     if (sponsorWorkspace) sponsorWorkspace.hidden = true;
