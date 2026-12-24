@@ -21,7 +21,7 @@ SQL
 
 # The first administrator wins the active-state compare-and-set and holds the
 # row lock. The competing stale update must wait, re-check status, and affect 0 rows.
-psql -v ON_ERROR_STOP=1 -Atq >"$admin_log" 2>&1 <<SQL &
+psql -v ON_ERROR_STOP=1 -At >"$admin_log" 2>&1 <<SQL &
 begin;
 update public.campaigns
 set status = 'paused'
@@ -43,7 +43,7 @@ if [[ ! -f "$lock_marker" ]]; then
   exit 1
 fi
 
-psql -v ON_ERROR_STOP=1 -Atq >"$stale_log" 2>&1 <<SQL
+psql -v ON_ERROR_STOP=1 -At >"$stale_log" 2>&1 <<SQL
 update public.campaigns
 set status = 'completed'
 where id = '$campaign_id' and status = 'active';
@@ -61,7 +61,7 @@ if ! grep -qx 'UPDATE 0' "$stale_log"; then
   exit 1
 fi
 
-final_status="$(psql -v ON_ERROR_STOP=1 -Atq -c "select status from public.campaigns where id = '$campaign_id'")"
+final_status="$(psql -v ON_ERROR_STOP=1 -At -c "select status from public.campaigns where id = '$campaign_id'")"
 if [[ "$final_status" != "paused" ]]; then
   echo "Expected winning campaign status paused, got: $final_status" >&2
   exit 1
