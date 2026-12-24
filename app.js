@@ -338,6 +338,175 @@ const adminDashboard = document.querySelector('#admin-dashboard');
 const adminStatus = document.querySelector('#admin-status');
 const sponsorApplicationsList = document.querySelector('#sponsor-applications-list');
 const refreshSponsorsButton = document.querySelector('#refresh-sponsors');
+const campaignViewsList = document.querySelector('#campaign-views-list');
+const campaignViewsStatus = document.querySelector('#campaign-views-status');
+const refreshCampaignViewsButton = document.querySelector('#refresh-campaign-views');
+
+function setCampaignViewsStatus(message, isError = false) {
+  if (!campaignViewsStatus) return;
+  campaignViewsStatus.textContent = String(message);
+  campaignViewsStatus.classList.toggle('is-error', isError);
+}
+
+async function loadCampaignViews(knownUser = null) {
+  let currentUser = knownUser;
+  if (!currentUser) {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) {
+      setCampaignViewsStatus('Could not verify administrator session: ' + error.message, true);
+      return;
+    }
+    currentUser = data?.user;
+  }
+  if (!isAdPerksAdmin(currentUser)) {
+    if (campaignViewsList) addEmptyMessage(campaignViewsList, 'Administrator access required.');
+    setCampaignViewsStatus('Access denied.', true);
+    return;
+  }
+
+  setCampaignViewsStatus('Loading pending ad-view records…');
+  if (campaignViewsList) addEmptyMessage(campaignViewsList, 'Loading pending records…');
+
+  const [viewsResult, campaignsResult] = await Promise.all([
+    supabase.from('campaign_views')
+      .select('id,campaign_id,user_id,provider_event_id,provider_name,verification_source,verification_reference,status,created_at')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(100),
+    supabase.from('campaigns').select('id,title')
+  ]);
+
+  if (viewsResult.error || campaignsResult.error) {
+    const error = viewsResult.error || campaignsResult.error;
+    console.error('Campaign view review load failed:', error);
+    if (campaignViewsList) addEmptyMessage(campaignViewsList, 'Could not load pending ad-view records: ' + error.message);
+    setCampaignViewsStatus('Check the campaign view verification migration and administrator read policy.', true);
+    return;
+  }
+
+  const rows = viewsResult.data || [];
+  const campaignNames = new Map((campaignsResult.data || []).map(row => [row.id, row.title]));
+  if (!rows.length) {
+    if (campaignViewsList) addEmptyMessage(campaignViewsList, 'No pending ad-view records. This panel does not create or generate views.');
+    setCampaignViewsStatus('0 pending record(s). Only provider-backed records submitted by a trusted server integration can be reviewed.');
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  rows.forEach(record => {
+    const card = document.createElement('article');
+    card.className = 'sponsor-application-card';
+
+    const heading = document.createElement('div');
+    heading.className = 'sponsor-application-heading';
+    const title = document.createElement('h4');
+    title.textContent = campaignNames.get(record.campaign_id) || 'Campaign view';
+    const status = document.createElement('span');
+    status.className = 'application-status';
+    status.textContent = 'pending review';
+    heading.append(title, status);
+
+    const evidence = document.createElement('p');
+    evidence.className = 'application-meta';
+    evidence.textContent = 'Submitted: ' + new Date(record.created_at).toLocaleString('en-PH') +
+      ' · Member ID: ' + String(record.user_id || '').slice(0, 8) + '…';
+
+    const provider = document.createElement('p');
+    provider.textContent = 'Provider: ' + (record.provider_name || 'Not supplied') +
+      ' · Event ID: ' + (record.provider_event_id || 'Not supplied');
+
+    const source = document.createElement('p');
+    source.textContent = 'Evidence source: ' + (record.verification_source || 'Not supplied') +
+      ' · Reference: ' + (record.verification_reference || 'Not supplied');
+
+    const hasProviderEvidence = Boolean(
+      record.provider_event_id && record.provider_event_id.trim().length >= 4 &&
+      record.provider_name && record.provider_name.trim().length >= 2 &&
+      record.verification_source && record.verification_reference &&
+      record.verification_reference.trim().length >= 4
+    );
+
+    const note = document.createElement('p');
+    note.className = 'application-meta';
+    note.textContent = hasProviderEvidence
+      ? 'Provider evidence fields are present. Independently check the original provider record before deciding.'
+      : 'Cannot verify yet: required provider evidence is incomplete. Rejection remains available if the record is invalid.';
+
+    const actions = document.createElement('div');
+    actions.className = 'application-actions';
+
+    const verify = document.createElement('button');
+    verify.type = 'button';
+    verify.className = 'admin-action';
+    verify.textContent = 'Verify view';
+    verify.disabled = !hasProviderEvidence;
+    verify.title = hasProviderEvidence ? 'Review after checking the provider source' : 'Required provider evidence is missing';
+    verify.addEventListener('click', () => reviewCampaignView(record.id, 'verified', verify));
+
+    const reject = document.createElement('button');
+    reject.type = 'button';
+    reject.className = 'admin-action';
+    reject.textContent = 'Reject view';
+    reject.addEventListener('click', () => reviewCampaignView(record.id, 'rejected', reject));
+
+    actions.append(verify, reject);
+    card.append(heading, evidence, provider, source, note, actions);
+    fragment.append(card);
+  });
+
+  campaignViewsList?.replaceChildren(fragment);
+  setCampaignViewsStatus(rows.length + ' pending record(s) loaded. Review decisions are audit-logged; verified rewards, if configured, are recorded as pending and are not payouts.');
+}
+
+async function reviewCampaignView(viewId, decision, button) {
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !isAdPerksAdmin(authData?.user)) {
+    setCampaignViewsStatus('Access denied. Administrator role required.', true);
+    return;
+  }
+
+  const promptText = decision === 'verified'
+    ? 'Describe how you independently matched this event to the original provider record. Do not enter passwords or account secrets.'
+    : 'Explain why this pending ad-view record is being rejected.';
+  const reviewNote = window.prompt(promptText);
+  if (!reviewNote || reviewNote.trim().length < 10) {
+    setCampaignViewsStatus('A review note of at least 10 characters is required.', true);
+    return;
+  }
+
+  if (decision === 'verified') {
+    const accepted = window.confirm('Confirm that you independently checked the provider-side event and its authenticity. This does not initiate a payout. Continue?');
+    if (!accepted) return;
+  }
+
+  button.disabled = true;
+  const originalLabel = button.textContent;
+  button.textContent = 'Saving…';
+  setCampaignViewsStatus('Submitting the review decision…');
+  try {
+    const { error } = await supabase.rpc('review_campaign_view', {
+      p_view_id: viewId,
+      p_decision: decision,
+      p_review_note: reviewNote.trim()
+    });
+    if (error) throw error;
+    setCampaignViewsStatus(
+      decision === 'verified'
+        ? 'View verified. Any configured reward was recorded as pending, not paid.'
+        : 'View rejected. No reward was created.'
+    );
+    await loadCampaignViews(authData.user);
+    await loadMemberDashboard(authData.user);
+  } catch (error) {
+    console.error('Campaign view review failed:', error);
+    setCampaignViewsStatus('Could not review this record: ' + error.message, true);
+    button.disabled = false;
+    button.textContent = originalLabel;
+  }
+}
+
+refreshCampaignViewsButton?.addEventListener('click', () => void loadCampaignViews());
+
 
 function isAdPerksAdmin(user) {
   return user?.app_metadata?.role === 'admin';
@@ -348,6 +517,7 @@ function setAdminVisibility(user) {
   if (adminNavLink) adminNavLink.hidden = !allowed;
   if (adminDashboard) adminDashboard.hidden = !allowed;
   if (!allowed && sponsorApplicationsList) sponsorApplicationsList.replaceChildren();
+  if (!allowed && campaignViewsList) campaignViewsList.replaceChildren();
   return allowed;
 }
 
@@ -911,6 +1081,7 @@ function setSignedIn(user) {
     if (isAdPerksAdmin(user)) {
       void loadSponsorApplications();
       void loadAdminCampaigns();
+      void loadCampaignViews(user);
       void loadFundingOptions(user).catch(error => setFundingStatus('Funding options failed: ' + error.message, true));
       void loadSponsorFunding(user);
     }
