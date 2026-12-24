@@ -46,11 +46,13 @@ begin
 
   -- A compensating reversal reduces the reservation, but cannot over-reverse it.
   insert into public.reward_ledger (
-    user_id, campaign_id, entry_type, amount, currency, status
+    user_id, campaign_id, entry_type, amount, currency, status,
+    reversal_of_ledger_id, idempotency_key
   ) values (
     '30000000-0000-4000-8000-000000000004',
     '20000000-0000-4000-8000-000000000003',
-    'reversal', 5.00, 'PHP', 'available'
+    'reversal', 5.00, 'PHP', 'available',
+    '10000000-0000-4000-8000-000000000003', 'lifecycle-reversal-5'
   );
   v_reserved := private.campaign_reserved_reward_amount(
     '20000000-0000-4000-8000-000000000003'
@@ -66,7 +68,8 @@ begin
     ) values (
       '30000000-0000-4000-8000-000000000005',
       '20000000-0000-4000-8000-000000000003',
-      'reversal', 16.00, 'PHP', 'available'
+      'reversal', 16.00, 'PHP', 'available',
+      '10000000-0000-4000-8000-000000000003', 'lifecycle-over-reversal'
     );
   exception when others then
     v_failed := true;
