@@ -91,7 +91,7 @@ as $function$
 declare
   confirmed_total numeric(14,2);
 begin
-  if new.status = 'active' then
+  if new.status = 'active' and (tg_op = 'INSERT' or old.status is distinct from 'active') then
     if new.sponsor_id is null then
       raise exception 'A linked sponsor profile is required before campaign activation';
     end if;
