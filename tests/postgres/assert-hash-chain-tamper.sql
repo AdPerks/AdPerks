@@ -2,7 +2,7 @@
 -- The verifier must detect both snapshot corruption and a broken chain link.
 select set_config('request.jwt.claims', '{"app_metadata":{"role":"admin"}}', false);
 
-do $
+do $audit$
 declare
   v_ledger_id uuid := '10000000-0000-4000-8000-000000000001';
   v_issues integer;
@@ -52,8 +52,8 @@ begin
     raise exception 'Verifier failed to detect a broken hash-chain link';
   end if;
 end
-$$;
+$audit$;
 
-do $$ begin
+do $done$ begin
   raise notice 'PASS: audit verifier detects tampered snapshots and broken SHA-256 links';
 end $$;
