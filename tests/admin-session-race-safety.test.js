@@ -4,11 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
-test('admin dashboard requests are invalidated whenever auth state changes', () => {
+test('admin dashboard requests are invalidated when the active account changes', () => {
   assert.match(app, /let adminRequestVersion = 0/);
-  assert.match(app, /function setSignedIn\(user\)[\s\S]{0,160}adminRequestVersion \+= 1/);
+  const start = app.indexOf('function setSignedIn(user)');
+  const end = app.indexOf('\\nfunction setAuthMode', start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const accountChanged = !signedIn \\|\\| signedInMember\\?\\.id !== user\\?\\.id;[\\s\\S]*?if \\(accountChanged\\) \\{[\\s\\S]*?adminRequestVersion \\+= 1/);
 });
-
 test('admin campaign-view and sponsor-application reads ignore stale responses', () => {
   for (const name of ['loadCampaignViews', 'loadSponsorApplications']) {
     const start = app.indexOf('async function ' + name + '(');
