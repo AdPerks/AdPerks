@@ -152,6 +152,10 @@ declare
 begin
   -- Revalidate every write to an active campaign, not only its first activation.
   if new.status = 'active' then
+    if (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin' then
+      raise exception 'Only an authorized AdPerks administrator can activate a campaign';
+    end if;
+
     if new.sponsor_id is null then
       raise exception 'A linked sponsor profile is required before campaign activation';
     end if;
