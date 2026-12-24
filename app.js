@@ -1807,7 +1807,7 @@ signOutButton?.addEventListener('click', async () => {
 // are reflected immediately in the account panel.
 supabase.auth.onAuthStateChange((event, session) => {
   setSignedIn(session?.user ?? null);
-  if (event === 'PASSWORD_RECOVERY') {
+  if (event === 'PASSWORD_RECOVERY' && session?.user) {
     if (recoveryForm) recoveryForm.hidden = false;
     if (recoveryPasswordInput) recoveryPasswordInput.focus();
     showMessage('Password reset link verified. Enter a new password below.');
