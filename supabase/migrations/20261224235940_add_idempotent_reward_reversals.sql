@@ -147,6 +147,68 @@ create trigger zzz_reward_ledger_guard_reversal_source
 before insert on public.reward_ledger
 for each row execute function private.guard_reward_ledger_reversal_source();
 
+-- Adding immutable ledger columns changes the shape of to_jsonb(ledger).
+-- Extend every historical audit snapshot with the new null/source fields and
+-- recompute each per-ledger hash chain while the append-only guard is disabled.
+-- This is migration-owned maintenance, analogous to the initial hash backfill.
+alter table private.reward_ledger_audit
+  disable trigger reward_ledger_audit_append_only;
+
+update private.reward_ledger_audit a
+  set old_entry = case
+        when a.old_entry is null then null
+        else a.old_entry || jsonb_build_object(
+          'reversal_of_ledger_id', l.reversal_of_ledger_id,
+          'idempotency_key', l.idempotency_key
+        )
+      end,
+      new_entry = a.new_entry || jsonb_build_object(
+        'reversal_of_ledger_id', l.reversal_of_ledger_id,
+        'idempotency_key', l.idempotency_key
+      )
+  from public.reward_ledger l
+  where l.id = a.ledger_id;
+
+with recursive ordered_audit as (
+  select
+    a.audit_id, a.ledger_id, a.operation, a.actor_user_id, a.actor_role,
+    a.old_entry, a.new_entry, a.transaction_id, a.created_at,
+    row_number() over (partition by a.ledger_id order by a.audit_id) as ledger_position
+  from private.reward_ledger_audit a
+),
+hash_chain as (
+  select
+    o.audit_id, o.ledger_id,
+    repeat('0', 64)::text as previous_hash,
+    private.reward_ledger_audit_hash(
+      o.audit_id, o.ledger_id, o.operation, o.actor_user_id, o.actor_role,
+      o.old_entry, o.new_entry, o.transaction_id, o.created_at, repeat('0', 64)
+    ) as entry_hash,
+    o.ledger_position
+  from ordered_audit o
+  where o.ledger_position = 1
+  union all
+  select
+    o.audit_id, o.ledger_id, chain.entry_hash as previous_hash,
+    private.reward_ledger_audit_hash(
+      o.audit_id, o.ledger_id, o.operation, o.actor_user_id, o.actor_role,
+      o.old_entry, o.new_entry, o.transaction_id, o.created_at, chain.entry_hash
+    ) as entry_hash,
+    o.ledger_position
+  from hash_chain chain
+  join ordered_audit o
+    on o.ledger_id = chain.ledger_id
+   and o.ledger_position = chain.ledger_position + 1
+)
+update private.reward_ledger_audit a
+  set previous_hash = chain.previous_hash,
+      entry_hash = chain.entry_hash
+  from hash_chain chain
+  where a.audit_id = chain.audit_id;
+
+alter table private.reward_ledger_audit
+  enable trigger reward_ledger_audit_append_only;
+
 comment on column public.reward_ledger.reversal_of_ledger_id is
   'Original credit ledger ID for a compensating reversal; immutable after insertion.';
 comment on column public.reward_ledger.idempotency_key is
