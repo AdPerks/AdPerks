@@ -70,6 +70,7 @@ as $function$
 declare
   v_source public.reward_ledger%rowtype;
   v_reversed numeric(14,2);
+  v_existing public.reward_ledger%rowtype;
 begin
   if new.entry_type <> 'reversal' then
     if new.reversal_of_ledger_id is not null or new.idempotency_key is not null then
@@ -108,15 +109,23 @@ begin
   end if;
 
   -- Locking the source first serializes retries and distinct partial reversals.
-  -- Check the idempotency key after the lock so a concurrent retry sees the
-  -- committed first request and becomes a no-op.
-  if exists (
-    select 1
+  -- Check the idempotency key after the source lock so a concurrent retry
+  -- sees the committed first request. Exact retries are no-ops; reusing a key
+  -- with a different amount is rejected instead of silently changing meaning.
+  select *
+    into v_existing
     from public.reward_ledger r
     where r.entry_type = 'reversal'
       and r.reversal_of_ledger_id = new.reversal_of_ledger_id
-      and r.idempotency_key = new.idempotency_key
-  ) then
+      and r.idempotency_key = new.idempotency_key;
+
+  if found then
+    if v_existing.user_id is distinct from new.user_id
+      or v_existing.campaign_id is distinct from new.campaign_id
+      or v_existing.currency is distinct from new.currency
+      or v_existing.amount is distinct from new.amount then
+      raise exception 'Reversal idempotency key was already used with a different request';
+    end if;
     return null;
   end if;
 
