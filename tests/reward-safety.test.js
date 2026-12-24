@@ -55,6 +55,8 @@ test('confirmed funding is immutable and synchronizes campaign totals after conf
   assert.match(migration, /new\.currency is distinct from campaign_currency/);
   assert.match(migration, /new\.received_at is distinct from old\.received_at/);
   assert.match(migration, /new\.confirmed_by is distinct from old\.confirmed_by/);
+  assert.match(migration, /new\.id is distinct from old\.id/);
+  assert.match(migration, /new\.created_at is distinct from old\.created_at/);
   assert.match(migration, /create or replace function public\.sync_confirmed_sponsor_funding_to_campaign/);
   assert.match(migration, /after update of status on public\.sponsor_funding/);
   assert.match(migration, /when \(old\.status = 'pending' and new\.status = 'confirmed'\)/);
