@@ -127,7 +127,7 @@ async function newPage() {
   const page = await browser.newPage();
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.route('https://esm.sh/@supabase/supabase-js@2', route =>
-    route.fulfill({ status: 200, contentType: 'text/javascript', body: supabaseBrowserStub }));
+    route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: supabaseBrowserStub }));
   await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'networkidle' });
   return page;
 }
@@ -162,6 +162,8 @@ try {
     await page.locator('#member-display-name').fill('Member E2E');
     await page.locator('#member-profile-save').click();
     await page.getByText('Profile saved successfully.').waitFor();
+    assert.equal(await page.locator('#admin-dashboard').isVisible(), false);
+    assert.equal(await page.locator('#admin-nav-link').isVisible(), false);
     await page.getByText('Community Reading Drive').first().waitFor();
     await page.locator('[data-campaign-join="campaign-active-1"]').click();
     await page.getByText(/This records participation only/).waitFor();
