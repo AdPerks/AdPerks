@@ -21,7 +21,7 @@ SQL
 
 # Reward insertion locks the campaign row before checking the pool. A
 # concurrent pool reduction must wait and then re-check the committed reserve.
-psql -v ON_ERROR_STOP=1 -Atq >"$reserve_log" 2>&1 <<SQL &
+psql -v ON_ERROR_STOP=1 -At >"$reserve_log" 2>&1 <<SQL &
 begin;
 insert into public.reward_ledger (
   user_id, campaign_id, entry_type, amount, currency, status
@@ -48,7 +48,7 @@ if [[ ! -f "$lock_marker" ]]; then
 fi
 
 set +e
-psql -v ON_ERROR_STOP=1 -Atq >"$shrink_log" 2>&1 <<SQL
+psql -v ON_ERROR_STOP=1 -At >"$shrink_log" 2>&1 <<SQL
 update public.campaigns
 set member_pool = 50.00
 where id = '$campaign_id';
@@ -73,7 +73,7 @@ if ! grep -q "cannot be reduced below committed reward reservations" "$shrink_lo
   exit 1
 fi
 
-read -r final_pool final_reserved < <(psql -v ON_ERROR_STOP=1 -Atq -F ' ' -c "
+read -r final_pool final_reserved < <(psql -v ON_ERROR_STOP=1 -At -F ' ' -c "
 select c.member_pool, private.campaign_reserved_reward_amount(c.id)
 from public.campaigns c where c.id = '$campaign_id'
 ")
