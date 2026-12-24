@@ -1012,6 +1012,17 @@ async function loadAdminCampaigns() {
     if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Could not load campaigns: ' + error.message);
     return;
   }
+  const campaignIds = (data || []).map(campaign => campaign.id);
+  const fundingResult = campaignIds.length
+    ? await supabase.from('sponsor_funding').select('campaign_id,amount,status').in('campaign_id', campaignIds)
+    : { data: [], error: null };
+  const confirmedFundingByCampaign = new Map();
+  if (!fundingResult.error) {
+    (fundingResult.data || []).filter(record => record.status === 'confirmed').forEach(record => {
+      confirmedFundingByCampaign.set(record.campaign_id,
+        (confirmedFundingByCampaign.get(record.campaign_id) || 0) + Number(record.amount || 0));
+    });
+  }
   if (!data?.length) {
     if (campaignAdminList) addEmptyMessage(campaignAdminList, 'No campaigns yet. Use the form above to create the first draft.');
     return;
@@ -1032,7 +1043,11 @@ async function loadAdminCampaigns() {
     description.textContent = campaign.description || 'No description provided.';
     const budget = document.createElement('p');
     budget.className = 'application-meta';
-    budget.textContent = 'Budget: ' + formatPeso(campaign.sponsor_budget) + ' · Member pool: ' + formatPeso(campaign.member_pool) + ' · Platform pool: ' + formatPeso(campaign.platform_pool);
+    const confirmedAmount = fundingResult.error ? null : (confirmedFundingByCampaign.get(campaign.id) || 0);
+    budget.textContent = 'Confirmed sponsor funding: ' + (confirmedAmount === null ? 'Unavailable' : formatPeso(confirmedAmount)) +
+      ' · Campaign budget: ' + formatPeso(campaign.sponsor_budget) +
+      ' · Member pool: ' + formatPeso(campaign.member_pool) +
+      ' · AdPerks pool: ' + formatPeso(campaign.platform_pool);
     const dates = document.createElement('p');
     dates.className = 'application-meta';
     dates.textContent = 'Start: ' + (campaign.starts_at ? new Date(campaign.starts_at).toLocaleString('en-PH') : 'Not set') + ' · End: ' + (campaign.ends_at ? new Date(campaign.ends_at).toLocaleString('en-PH') : 'Not set');
