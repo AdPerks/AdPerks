@@ -56,4 +56,4 @@ $audit$;
 
 do $done$ begin
   raise notice 'PASS: audit verifier detects tampered snapshots and broken SHA-256 links';
-end $$;
+end $done$;
