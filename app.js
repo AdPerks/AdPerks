@@ -115,6 +115,7 @@ const sponsorCampaignCancel = document.querySelector('#sponsor-campaign-cancel')
 let ownedSponsorProfiles = [];
 let signedInMember = null;
 let dashboardRequestVersion = 0;
+let adminRequestVersion = 0;
 
 function addEmptyMessage(container, message) {
   if (!container) return;
@@ -654,6 +655,7 @@ function setCampaignViewsStatus(message, isError = false) {
 }
 
 async function loadCampaignViews(knownUser = null) {
+  const requestVersion = adminRequestVersion;
   let currentUser = knownUser;
   if (!currentUser) {
     const { data, error } = await supabase.auth.getUser();
@@ -663,6 +665,7 @@ async function loadCampaignViews(knownUser = null) {
     }
     currentUser = data?.user;
   }
+  if (requestVersion !== adminRequestVersion) return;
   if (!isAdPerksAdmin(currentUser)) {
     if (campaignViewsList) addEmptyMessage(campaignViewsList, 'Administrator access required.');
     setCampaignViewsStatus('Access denied.', true);
@@ -680,6 +683,7 @@ async function loadCampaignViews(knownUser = null) {
       .limit(100),
     supabase.from('campaigns').select('id,title')
   ]);
+  if (requestVersion !== adminRequestVersion) return;
 
   if (viewsResult.error || campaignsResult.error) {
     const error = viewsResult.error || campaignsResult.error;
@@ -831,7 +835,9 @@ function setAdminVisibility(user) {
 }
 
 async function loadSponsorApplications() {
+  const requestVersion = adminRequestVersion;
   const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (requestVersion !== adminRequestVersion) return;
   if (userError || !isAdPerksAdmin(userData?.user)) {
     if (adminStatus) adminStatus.textContent = 'Access denied. Sign in with an authorized administrator account.';
     return;
@@ -844,6 +850,7 @@ async function loadSponsorApplications() {
   const { data, error } = await supabase.from('sponsor_applications')
     .select('id,business_name,contact_name,email,website,campaign_goal,campaign_description,proposed_budget,status,created_at')
     .order('created_at', { ascending: false }).limit(100);
+  if (requestVersion !== adminRequestVersion) return;
   if (error) {
     console.error('Sponsor admin load failed:', error);
     if (adminStatus) {
@@ -863,6 +870,7 @@ async function loadSponsorApplications() {
     .select('application_id,event_type,old_status,new_status,occurred_at')
     .in('application_id', data.map((application) => application.id))
     .order('occurred_at', { ascending: false });
+  if (requestVersion !== adminRequestVersion) return;
   const activityByApplication = new Map();
   if (activityError) {
     console.error('Sponsor activity history query failed:', activityError);
@@ -1037,12 +1045,14 @@ if (!REAL_FUNDING_ENABLED && fundingForm) {
 }
 
 async function loadFundingOptions(knownUser = null) {
+  const requestVersion = adminRequestVersion;
   let currentUser = knownUser;
   if (!currentUser) {
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError) throw new Error('Could not verify administrator session: ' + authError.message);
     currentUser = authData?.user;
   }
+  if (requestVersion !== adminRequestVersion) return;
   if (!isAdPerksAdmin(currentUser)) {
     setFundingStatus('Access denied. Sign in with an authorized administrator account.', true);
     if (fundingCampaignSelect) fundingCampaignSelect.replaceChildren(new Option('Administrator access required', ''));
@@ -1055,6 +1065,7 @@ async function loadFundingOptions(knownUser = null) {
     supabase.from('campaigns').select('id,title,status').order('created_at', { ascending: false }).limit(100),
     supabase.from('sponsor_applications').select('id,business_name,status').order('created_at', { ascending: false }).limit(100)
   ]);
+  if (requestVersion !== adminRequestVersion) return;
   if (campaignResult.error) throw new Error('Campaign list: ' + campaignResult.error.message);
   if (applicationResult.error) throw new Error('Sponsor applications: ' + applicationResult.error.message);
   const campaigns = campaignResult.data || [];
@@ -1076,6 +1087,7 @@ async function loadFundingOptions(knownUser = null) {
     : 'No campaigns were returned for this administrator account. Check campaign access and database policies.', !campaigns.length);
 }
 async function loadSponsorFunding(knownUser = null) {
+  const requestVersion = adminRequestVersion;
   let currentUser = knownUser;
   if (!currentUser) {
     const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -1090,11 +1102,13 @@ async function loadSponsorFunding(knownUser = null) {
     if (fundingList) addEmptyMessage(fundingList, 'Administrator access required.');
     return;
   }
+  if (requestVersion !== adminRequestVersion) return;
   if (fundingList) addEmptyMessage(fundingList, 'Loading funding records…');
   const [fundingResult, campaignResult] = await Promise.all([
     supabase.from('sponsor_funding').select('id,campaign_id,sponsor_application_id,amount,currency,payment_provider,payment_reference,status,received_at,created_at,confirmed_by,verification_method,verification_note,verified_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('campaigns').select('id,title')
   ]);
+  if (requestVersion !== adminRequestVersion) return;
   if (fundingResult.error || campaignResult.error) {
     const error = fundingResult.error || campaignResult.error;
     console.error('Sponsor funding load failed:', error);
@@ -1270,7 +1284,9 @@ function editCampaign(campaign) {
 }
 
 async function loadAdminCampaigns() {
+  const requestVersion = adminRequestVersion;
   const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (requestVersion !== adminRequestVersion) return;
   if (authError || !isAdPerksAdmin(authData?.user)) {
     if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Administrator access required.');
     if (campaignSponsorSelect) campaignSponsorSelect.replaceChildren(new Option('Administrator access required', ''));
@@ -1284,6 +1300,7 @@ async function loadAdminCampaigns() {
       .order('created_at', { ascending: false }).limit(100),
     supabase.from('sponsors').select('id,business_name').order('business_name', { ascending: true }).limit(200)
   ]);
+  if (requestVersion !== adminRequestVersion) return;
   if (campaignResult.error) {
     console.error('Admin campaign load failed:', campaignResult.error);
     if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Could not load campaigns: ' + campaignResult.error.message);
@@ -1311,6 +1328,7 @@ async function loadAdminCampaigns() {
   const fundingResult = campaignIds.length
     ? await supabase.from('sponsor_funding').select('campaign_id,amount,status').in('campaign_id', campaignIds)
     : { data: [], error: null };
+  if (requestVersion !== adminRequestVersion) return;
   const confirmedFundingByCampaign = new Map();
   if (!fundingResult.error) {
     (fundingResult.data || []).filter(record => record.status === 'confirmed').forEach(record => {
@@ -1524,6 +1542,7 @@ refreshCampaignsButton?.addEventListener('click', () => void loadAdminCampaigns(
 
 function setSignedIn(user) {
   if (!authForm || !accountView) return;
+  adminRequestVersion += 1;
   const signedIn = Boolean(user);
   // Release a claim button held by a request from the previous account.
   // The old request's finally block is intentionally prevented from changing
