@@ -326,11 +326,11 @@ begin
     pg_catalog.hashtextextended('provider-config:' || btrim(p_provider_name), 0)
   );
 
-  if not exists (
-    select 1 from private.provider_ingestion_providers p
-    where p.provider_name = btrim(p_provider_name)
-    for update
-  ) then
+  perform 1
+  from private.provider_ingestion_providers p
+  where p.provider_name = btrim(p_provider_name)
+  for update;
+  if not found then
     raise exception 'Provider must be configured before its placements';
   end if;
 
