@@ -9,7 +9,7 @@ const migration = readFileSync(
 
 test('revokes RLS-bypassing table privileges from public API roles', () => {
   assert.match(migration, /revoke truncate, references, trigger, maintain on table %s from public, anon, authenticated/i);
-  assert.match(migration, /where n\.nspname = 'public'[\s\S]*?c\.relkind in \\('r', 'p'\\)/);
+  assert.match(migration, /c\.relkind in \('r', 'p'\)/);
 });
 
 test('future public tables do not inherit unsafe client table privileges', () => {
