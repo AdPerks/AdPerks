@@ -30,3 +30,14 @@ test('admin funding and campaign reads ignore stale responses after auth changes
     assert.match(body, /requestVersion !== adminRequestVersion/);
   }
 });
+
+test('admin review and lifecycle mutations stop updating the UI after auth changes', () => {
+  for (const name of ['reviewCampaignView', 'updateSponsorStatus', 'updateCampaignStatus']) {
+    const start = app.indexOf('async function ' + name + '(');
+    assert.ok(start >= 0, name + ' exists');
+    const end = app.indexOf('\n}\n', start);
+    const body = app.slice(start, end);
+    assert.match(body, /const requestVersion = adminRequestVersion/);
+    assert.match(body, /requestVersion !== adminRequestVersion/);
+  }
+});
