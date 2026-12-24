@@ -63,6 +63,10 @@ echo "::group::Apply campaign reservation floor guard"
 psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225040000_guard_campaign_member_pool_reservations.sql
 echo "::endgroup::"
 
+echo "::group::Apply member profile ownership migration"
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225050000_create_member_profiles.sql
+echo "::endgroup::"
+
 echo "::group::Verify admin provider configuration and immutable audit history"
 psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-provider-configuration-audit.sql
 echo "::endgroup::"
@@ -178,4 +182,8 @@ end
 $$;
 SQL
 echo "PASS: two real PostgreSQL sessions raced; exactly one sixty-unit reservation committed against a 100-unit pool."
+echo "::endgroup::"
+
+echo "::group::Verify member profile ownership and update flow"
+psql -v ON_ERROR_STOP=1 -f tests/postgres/assert-member-profiles.sql
 echo "::endgroup::"
