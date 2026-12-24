@@ -982,6 +982,8 @@ function resetCampaignForm() {
   const platformPool = document.querySelector('#campaign-platform-pool');
   const status = document.querySelector('#campaign-status');
   if (budget) budget.value = '0';
+  const rewardRate = document.querySelector('#campaign-reward-per-view');
+  if (rewardRate) rewardRate.value = '0.00';
   syncCampaignAllocation();
   if (status) status.value = 'draft';
   if (campaignSaveButton) campaignSaveButton.textContent = 'Save campaign';
@@ -994,6 +996,7 @@ function editCampaign(campaign) {
   document.querySelector('#campaign-title').value = campaign.title || '';
   document.querySelector('#campaign-description').value = campaign.description || '';
   document.querySelector('#campaign-budget').value = campaign.sponsor_budget ?? 0;
+  document.querySelector('#campaign-reward-per-view').value = campaign.reward_per_view ?? 0;
   syncCampaignAllocation();
   document.querySelector('#campaign-status').value = campaign.status || 'draft';
   document.querySelector('#campaign-starts').value = campaign.starts_at ? new Date(campaign.starts_at).toISOString().slice(0,16) : '';
@@ -1012,7 +1015,7 @@ async function loadAdminCampaigns() {
   }
   if (campaignAdminList) addEmptyMessage(campaignAdminList, 'Loading campaigns…');
   const { data, error } = await supabase.from('campaigns')
-    .select('id,title,description,status,sponsor_budget,member_pool,platform_pool,currency,starts_at,ends_at,created_at')
+    .select('id,title,description,status,sponsor_budget,reward_per_view,member_pool,platform_pool,currency,starts_at,ends_at,created_at')
     .order('created_at', { ascending: false }).limit(100);
   if (error) {
     console.error('Admin campaign load failed:', error);
@@ -1084,11 +1087,17 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
   const sponsorBudget = number('#campaign-budget');
   const memberPool = number('#campaign-member-pool');
   const platformPool = number('#campaign-platform-pool');
+  const rewardPerView = number('#campaign-reward-per-view');
+  const campaignStatusValue = document.querySelector('#campaign-status').value;
   const expectedMemberPool = Math.round((sponsorBudget * 40) + Number.EPSILON) / 100;
   const expectedPlatformPool = Math.round((sponsorBudget - expectedMemberPool) * 100) / 100;
-  if (![sponsorBudget, memberPool, platformPool].every(Number.isFinite) ||
-      sponsorBudget < 0 || memberPool !== expectedMemberPool || platformPool !== expectedPlatformPool) {
-    setCampaignFormStatus('Allocation must be exactly 40% for members and 60% for AdPerks.', true);
+  if (![sponsorBudget, memberPool, platformPool, rewardPerView].every(Number.isFinite) ||
+      sponsorBudget < 0 || rewardPerView < 0 || memberPool !== expectedMemberPool || platformPool !== expectedPlatformPool) {
+    setCampaignFormStatus('Allocation must be exactly 40% for members and 60% for AdPerks, with a valid non-negative reward rate.', true);
+    return;
+  }
+  if (campaignStatusValue === 'active' && (rewardPerView <= 0 || rewardPerView > memberPool)) {
+    setCampaignFormStatus('An active campaign needs a positive reward per verified view that does not exceed the member pool.', true);
     return;
   }
   const title = document.querySelector('#campaign-title').value.trim();
@@ -1120,7 +1129,7 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
     description: document.querySelector('#campaign-description').value.trim() || null,
     sponsor_budget: sponsorBudget,
     reward_pool: memberPool,
-    reward_per_view: 0,
+    reward_per_view: rewardPerView,
     member_pool: memberPool,
     platform_pool: platformPool,
     status: document.querySelector('#campaign-status').value,
