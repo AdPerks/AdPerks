@@ -69,6 +69,10 @@ const authStatus = document.querySelector('#auth-status');
 const authModeButton = document.querySelector('#auth-mode');
 const authSubmit = document.querySelector('#auth-submit');
 const resendButton = document.querySelector('#resend-confirmation');
+const forgotPasswordButton = document.querySelector('#forgot-password');
+const recoveryForm = document.querySelector('#auth-recovery-form');
+const recoveryPasswordInput = document.querySelector('#recovery-password');
+const recoverySubmit = document.querySelector('#recovery-submit');
 const accountView = document.querySelector('#account-view');
 const accountEmail = document.querySelector('#account-email');
 const memberName = document.querySelector('#member-name');
@@ -1187,6 +1191,8 @@ function setSignedIn(user) {
 function setAuthMode(signIn) {
   isSignIn = signIn;
   if (resendButton) resendButton.hidden = false;
+  if (forgotPasswordButton) forgotPasswordButton.hidden = !signIn;
+  if (recoveryForm) recoveryForm.hidden = true;
   if (displayNameLabel) displayNameLabel.hidden = signIn;
   if (displayNameInput) displayNameInput.hidden = signIn;
   if (authSubmit) authSubmit.textContent = signIn ? 'Sign in' : 'Create account';
@@ -1258,6 +1264,51 @@ authForm?.addEventListener('submit', async (event) => {
   }
 });
 
+forgotPasswordButton?.addEventListener('click', async () => {
+  const email = emailInput?.value.trim() || '';
+  if (!email) {
+    showMessage('Enter the email address for your AdPerks account first.', true);
+    emailInput?.focus();
+    return;
+  }
+  forgotPasswordButton.disabled = true;
+  showMessage('Requesting a password reset email…');
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: 'https://adperks.github.io/AdPerks/'
+    });
+    if (error) throw error;
+    showMessage('If an account exists for that email, a password reset link has been sent. Check Inbox and Spam.');
+  } catch (error) {
+    showMessage(error.message || 'Could not request a password reset. Please try again later.', true);
+  } finally {
+    forgotPasswordButton.disabled = false;
+  }
+});
+
+recoveryForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const password = recoveryPasswordInput?.value || '';
+  if (password.length < 8) {
+    showMessage('Your new password must be at least 8 characters.', true);
+    return;
+  }
+  recoverySubmit.disabled = true;
+  recoverySubmit.textContent = 'Saving…';
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    recoveryForm.reset();
+    recoveryForm.hidden = true;
+    showMessage('Your password has been updated successfully.');
+  } catch (error) {
+    showMessage(error.message || 'Could not update your password. Request a new reset link and try again.', true);
+  } finally {
+    recoverySubmit.disabled = false;
+    recoverySubmit.textContent = 'Save new password';
+  }
+});
+
 resendButton?.addEventListener('click', async () => {
   const email = emailInput?.value.trim() || '';
   if (!email) {
@@ -1298,8 +1349,13 @@ signOutButton?.addEventListener('click', async () => {
 
 // Register the listener before checking the existing session so auth changes
 // are reflected immediately in the account panel.
-supabase.auth.onAuthStateChange((_event, session) => {
+supabase.auth.onAuthStateChange((event, session) => {
   setSignedIn(session?.user ?? null);
+  if (event === 'PASSWORD_RECOVERY') {
+    if (recoveryForm) recoveryForm.hidden = false;
+    if (recoveryPasswordInput) recoveryPasswordInput.focus();
+    showMessage('Password reset link verified. Enter a new password below.');
+  }
 });
 
 // Handle browser-independent Supabase email confirmation links that carry
