@@ -1475,6 +1475,10 @@ campaignAdminForm?.addEventListener('submit', async (event) => {
     setCampaignFormStatus('Allocation must be exactly 40% for members and 60% for AdPerks, with a valid non-negative reward rate.', true);
     return;
   }
+  if (rewardPerView > 0 && rewardPerView > memberPool) {
+    setCampaignFormStatus('A positive per-view reward cannot exceed the member allocation.', true);
+    return;
+  }
   const title = document.querySelector('#campaign-title').value.trim();
   if (!title) {
     setCampaignFormStatus('Enter a campaign title.', true);
